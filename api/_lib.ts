@@ -1,5 +1,6 @@
 // Shared helpers for the API. Files starting with "_" are not routes.
 import crypto from 'node:crypto';
+import { createPool, type Pool, type ResultSetHeader } from 'mysql2/promise';
 
 export const env = (k: string) => {
   const v = process.env[k]?.trim(); // pasted dashboard values often carry a trailing space
@@ -7,14 +8,36 @@ export const env = (k: string) => {
   return v;
 };
 
-/** Run one statement on Cloudflare D1 over its REST API. */
+let pool: Pool | undefined;
+const db = () =>
+  (pool ??= createPool({
+    host: process.env.DB_HOST || '127.0.0.1', // Hostinger: the app and MySQL share a server; localhost may resolve to ::1
+    port: Number(process.env.DB_PORT || 3306),
+    user: env('DB_USER'),
+    password: env('DB_PASSWORD'),
+    database: env('DB_NAME'),
+    connectionLimit: 5,
+    dateStrings: true, // DATETIME/DATE come back as 'YYYY-MM-DD HH:MM:SS' strings, like D1 did
+    decimalNumbers: true, // SUM() returns numbers, not strings
+    charset: 'utf8mb4',
+  }));
+
+/** Run one statement on MySQL. SELECT returns rows; INSERT/UPDATE returns [{ id: insertId, affected }]. */
 export async function q<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const [res] = await db().query(sql, params);
+  if (Array.isArray(res)) return res as T[];
+  const h = res as ResultSetHeader;
+  return [{ id: h.insertId, affected: h.affectedRows } as T];
+}
+
+/** Read one statement from the old Cloudflare D1 database (used once, to import data). */
+export async function d1<T = Record<string, unknown>>(sql: string): Promise<T[]> {
   const res = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${env('CF_ACCOUNT_ID')}/d1/database/${env('CF_D1_DATABASE_ID')}/query`,
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${env('CF_API_TOKEN')}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ sql, params }),
+      body: JSON.stringify({ sql, params: [] }),
     },
   );
   const body = (await res.json()) as { success: boolean; errors?: { message: string }[]; result?: { results: T[] }[] };

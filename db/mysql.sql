@@ -1,0 +1,110 @@
+-- RAGHVYON Academy — MySQL/MariaDB schema for Hostinger. Applied on every server start (idempotent).
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  name VARCHAR(191) NOT NULL,
+  role ENUM('student','parent','teacher','admin') NOT NULL DEFAULT 'student',
+  google_sub VARCHAR(191) UNIQUE,
+  avatar_url TEXT,
+  grade VARCHAR(40),
+  password_hash VARCHAR(255),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS courses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(80) NOT NULL UNIQUE,
+  title VARCHAR(191) NOT NULL,
+  subject VARCHAR(80) NOT NULL,
+  description TEXT NOT NULL,
+  grade_level VARCHAR(80) NOT NULL DEFAULT 'All grades',
+  duration VARCHAR(80) NOT NULL DEFAULT 'Flexible',
+  fee VARCHAR(120) NOT NULL DEFAULT 'On consultation',
+  highlights TEXT NOT NULL,
+  syllabus TEXT NOT NULL,
+  active TINYINT NOT NULL DEFAULT 1,
+  sort INT NOT NULL DEFAULT 0
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS enrollments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_user_id INT NOT NULL,
+  course_id INT NOT NULL,
+  enrolled_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_enroll (student_user_id, course_id),
+  FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_bookings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  parent_name VARCHAR(120) NOT NULL,
+  student_name VARCHAR(120) NOT NULL,
+  student_grade VARCHAR(40),
+  subject VARCHAR(80),
+  preferred_date VARCHAR(20),
+  preferred_time_slot VARCHAR(40),
+  phone VARCHAR(30) NOT NULL,
+  email VARCHAR(191),
+  status ENUM('pending','confirmed','completed') NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  message TEXT,
+  KEY idx_demos_created (created_at)
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS google_tokens (
+  user_id INT PRIMARY KEY,
+  refresh_token_enc TEXT NOT NULL,
+  access_token TEXT,
+  expires_at BIGINT NOT NULL DEFAULT 0,
+  scopes TEXT NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS parent_links (
+  parent_user_id INT NOT NULL,
+  student_user_id INT NOT NULL,
+  PRIMARY KEY (parent_user_id, student_user_id),
+  KEY idx_links_student (student_user_id),
+  FOREIGN KEY (parent_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS attendance (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  course_id VARCHAR(64) NOT NULL,
+  course_name VARCHAR(191) NOT NULL DEFAULT '',
+  student_email VARCHAR(191) NOT NULL,
+  student_name VARCHAR(191) NOT NULL DEFAULT '',
+  date DATE NOT NULL,
+  status ENUM('present','absent','late','leave') NOT NULL,
+  marked_by INT,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_att (course_id, student_email, date),
+  KEY idx_att_student (student_email, date),
+  FOREIGN KEY (marked_by) REFERENCES users(id) ON DELETE SET NULL
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS leaves (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_user_id INT NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  reason TEXT NOT NULL,
+  course_id VARCHAR(64),
+  course_name VARCHAR(191),
+  status ENUM('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
+  decided_by INT,
+  decided_at DATETIME,
+  parent_note TEXT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (decided_by) REFERENCES users(id) ON DELETE SET NULL
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+  role VARCHAR(20) PRIMARY KEY,
+  perms TEXT NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4;

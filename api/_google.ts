@@ -52,13 +52,13 @@ export async function storeTokens(userId: number, t: TokenResponse) {
   const expiresAt = Date.now() + (t.expires_in - 60) * 1000;
   if (t.refresh_token) {
     await q(
-      `INSERT INTO google_tokens (user_id,refresh_token_enc,access_token,expires_at,scopes,updated_at) VALUES (?,?,?,?,?,datetime('now'))
-       ON CONFLICT(user_id) DO UPDATE SET refresh_token_enc=excluded.refresh_token_enc, access_token=excluded.access_token,
-         expires_at=excluded.expires_at, scopes=excluded.scopes, updated_at=datetime('now')`,
+      `INSERT INTO google_tokens (user_id,refresh_token_enc,access_token,expires_at,scopes,updated_at) VALUES (?,?,?,?,?,NOW())
+       ON DUPLICATE KEY UPDATE refresh_token_enc=VALUES(refresh_token_enc), access_token=VALUES(access_token),
+         expires_at=VALUES(expires_at), scopes=VALUES(scopes), updated_at=NOW()`,
       [userId, encrypt(t.refresh_token), t.access_token, expiresAt, t.scope],
     );
   } else {
-    await q(`UPDATE google_tokens SET access_token=?, expires_at=?, scopes=?, updated_at=datetime('now') WHERE user_id=?`, [t.access_token, expiresAt, t.scope, userId]);
+    await q(`UPDATE google_tokens SET access_token=?, expires_at=?, scopes=?, updated_at=NOW() WHERE user_id=?`, [t.access_token, expiresAt, t.scope, userId]);
   }
 }
 
@@ -75,7 +75,13 @@ async function accessToken(userId: number) {
   const [row] = await q<TokenRow>('SELECT refresh_token_enc,access_token,expires_at,scopes FROM google_tokens WHERE user_id=?', [userId]);
   if (!row) throw new HttpError(428, 'Google Classroom is not connected yet');
   if (row.access_token && row.expires_at > Date.now()) return row.access_token;
-  const t = await tokenRequest({ refresh_token: decrypt(row.refresh_token_enc), grant_type: 'refresh_token' }).catch((e) => {
+  let refresh: string;
+  try {
+    refresh = decrypt(row.refresh_token_enc);
+  } catch {
+    throw new HttpError(428, 'Google Classroom needs to be reconnected');
+  }
+  const t = await tokenRequest({ refresh_token: refresh, grant_type: 'refresh_token' }).catch((e) => {
     throw new HttpError(428, `Google Classroom needs to be reconnected (${e.message})`);
   });
   await storeTokens(userId, { ...t, scope: t.scope || row.scopes });

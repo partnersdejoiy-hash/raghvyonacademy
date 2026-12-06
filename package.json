@@ -6,13 +6,14 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "start": "node dist/server.cjs",
+    "start": "node app.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:security": "node --import tsx tests/isolation.test.ts",
     "test:auth": "node --import tsx tests/auth-flow.test.ts",
     "build:pages": "vite build",
-    "test:operations": "node --import tsx tests/operations.test.ts"
+    "test:operations": "node --import tsx tests/operations.test.ts",
+    "build:hostinger": "vite build && esbuild server/hostinger.ts --bundle --platform=node --format=cjs --packages=external --loader:.sql=text --outfile=app.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -28,6 +29,7 @@
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "multer": "^2.4.0",
+    "mysql2": "^3.26.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "three": "^0.186.0",
@@ -47,5 +49,8 @@
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

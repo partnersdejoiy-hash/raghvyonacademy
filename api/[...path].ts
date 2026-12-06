@@ -121,13 +121,13 @@ on('GET', '/auth/google/callback', async ({ req, url }) => {
   if (!p.email_verified) return back('/portal', 'Your Google email is not verified.');
   const email = p.email.toLowerCase();
   const role: Role = isAdminEmail(email) ? 'admin' : 'student';
-  const [user] = await q<User>(
+  await q(
     `INSERT INTO users (email,name,role,google_sub,avatar_url) VALUES (?,?,?,?,?)
-     ON CONFLICT(email) DO UPDATE SET name=excluded.name, google_sub=excluded.google_sub, avatar_url=excluded.avatar_url,
-       role=CASE WHEN excluded.role='admin' THEN 'admin' ELSE users.role END
-     RETURNING id,email,name,role,avatar_url,grade`,
+     ON DUPLICATE KEY UPDATE name=VALUES(name), google_sub=VALUES(google_sub), avatar_url=VALUES(avatar_url),
+       role=IF(VALUES(role)='admin','admin',role)`,
     [email, p.name || email.split('@')[0], role, p.sub, p.picture || null],
   );
+  const [user] = await q<User>('SELECT id,email,name,role,avatar_url,grade FROM users WHERE email=?', [email]);
   if (connect || tokens.refresh_token) await storeTokens(user.id, tokens);
   return new Response(null, { status: 302, headers: { location: next, 'set-cookie': sessionCookie(user.id) } });
 });
@@ -142,9 +142,9 @@ on('POST', '/auth/register', async ({ req }) => {
   const [existing] = await q<{ id: number; password_hash: string | null }>('SELECT id,password_hash FROM users WHERE email=?', [email]);
   if (existing?.password_hash) throw new HttpError(409, 'An account with this email already exists. Sign in instead.');
   const role: Role = isAdminEmail(email) ? 'admin' : 'student';
-  const [user] = existing
-    ? await q<User>('UPDATE users SET password_hash=?, name=COALESCE(NULLIF(name,\'\'),?) WHERE id=? RETURNING id,email,name,role,avatar_url,grade', [hashPassword(password), name, existing.id])
-    : await q<User>('INSERT INTO users (email,name,role,password_hash) VALUES (?,?,?,?) RETURNING id,email,name,role,avatar_url,grade', [email, name, role, hashPassword(password)]);
+  if (existing) await q('UPDATE users SET password_hash=?, name=COALESCE(NULLIF(name,\'\'),?) WHERE id=?', [hashPassword(password), name, existing.id]);
+  else await q('INSERT INTO users (email,name,role,password_hash) VALUES (?,?,?,?)', [email, name, role, hashPassword(password)]);
+  const [user] = await q<User>('SELECT id,email,name,role,avatar_url,grade FROM users WHERE email=?', [email]);
   return json({ user }, 201, { 'set-cookie': sessionCookie(user.id) });
 });
 
@@ -197,7 +197,7 @@ const enroll = (add: boolean): Handler => async ({ req }) => {
   const { user } = await allowed(req, 'academy.enroll');
   const { course_id } = await readJson<{ course_id: number }>(req);
   if (!Number.isInteger(course_id)) throw new HttpError(400, 'Pick a course');
-  if (add) await q('INSERT OR IGNORE INTO enrollments (student_user_id,course_id) SELECT ?,id FROM courses WHERE id=? AND active=1', [user.id, course_id]);
+  if (add) await q('INSERT IGNORE INTO enrollments (student_user_id,course_id) SELECT ?,id FROM courses WHERE id=? AND active=1', [user.id, course_id]);
   else await q('DELETE FROM enrollments WHERE student_user_id=? AND course_id=?', [user.id, course_id]);
   return json({ ok: true });
 };
@@ -380,7 +380,7 @@ on('GET', '/attendance/me', async ({ req, url }) => {
     q('SELECT id,start_date,end_date,reason,course_name,status FROM leaves WHERE student_user_id=? AND status IN (\'approved\',\'pending\') AND start_date<=? AND end_date>=? ORDER BY start_date', [s.id, `${month}-31`, `${month}-01`]),
   ]);
   const [total] = await q<Record<string, number>>(
-    `SELECT COUNT(*) AS total, SUM(status='present') AS present, SUM(status='absent') AS absent, SUM(status='late') AS late, SUM(status='leave') AS leave FROM attendance WHERE student_email=?`, [s.email.toLowerCase()]);
+    `SELECT COUNT(*) AS total, SUM(status='present') AS present, SUM(status='absent') AS absent, SUM(status='late') AS late, SUM(status='leave') AS \`leave\` FROM attendance WHERE student_email=?`, [s.email.toLowerCase()]);
   return json({ student: { id: s.id, name: s.name }, month, records, leaves, overall: total });
 });
 
@@ -408,12 +408,11 @@ on('PUT', '/attendance/course/:id', async ({ req, params }) => {
   if (b.date > todayIST()) throw new HttpError(400, 'You cannot mark attendance for a future date');
   const marks = (b.marks || []).filter((m) => /^[^@\s]+@[^@\s]+$/.test(m.email || '') && (STATUSES_ATT as readonly string[]).includes(m.status)).slice(0, 300);
   if (!marks.length) throw new HttpError(400, 'Mark at least one student');
-  // D1 allows 100 bound parameters per statement, so write in chunks of 12 rows (7 params each).
   for (let i = 0; i < marks.length; i += 12) {
     const chunk = marks.slice(i, i + 12);
     await q(
       `INSERT INTO attendance (course_id,course_name,student_email,student_name,date,status,marked_by) VALUES ${chunk.map(() => '(?,?,?,?,?,?,?)').join(',')}
-       ON CONFLICT(course_id,student_email,date) DO UPDATE SET status=excluded.status, student_name=excluded.student_name, course_name=excluded.course_name, marked_by=excluded.marked_by, updated_at=datetime('now')`,
+       ON DUPLICATE KEY UPDATE status=VALUES(status), student_name=VALUES(student_name), course_name=VALUES(course_name), marked_by=VALUES(marked_by), updated_at=NOW()`,
       chunk.flatMap((m) => [params.id, (b.course_name || '').slice(0, 120), m.email.toLowerCase(), (m.name || '').slice(0, 120), b.date, m.status, user.id]),
     );
   }
@@ -425,7 +424,7 @@ on('GET', '/attendance/course/:id/summary', async ({ req, url, params }) => {
   const to = isDate(url.searchParams.get('to')) ? url.searchParams.get('to')! : todayIST();
   const from = isDate(url.searchParams.get('from')) ? url.searchParams.get('from')! : new Date(Date.parse(to) - 29 * 86400000).toISOString().slice(0, 10);
   const rows = await q(
-    `SELECT student_email AS email, MAX(student_name) AS name, COUNT(*) AS total, SUM(status='present') AS present, SUM(status='absent') AS absent, SUM(status='late') AS late, SUM(status='leave') AS leave
+    `SELECT student_email AS email, MAX(student_name) AS name, COUNT(*) AS total, SUM(status='present') AS present, SUM(status='absent') AS absent, SUM(status='late') AS late, SUM(status='leave') AS \`leave\`
      FROM attendance WHERE course_id=? AND date BETWEEN ? AND ? GROUP BY student_email ORDER BY name`, [params.id, from, to]);
   const days = await q<{ date: string; present: number; total: number }>(
     `SELECT date, SUM(status IN ('present','late')) AS present, COUNT(*) AS total FROM attendance WHERE course_id=? AND date BETWEEN ? AND ? GROUP BY date ORDER BY date`, [params.id, from, to]);
@@ -444,7 +443,7 @@ on('GET', '/leaves', async ({ req }) => {
   if (user.role === 'parent' && perms.includes('leave.approve'))
     return json(await q<LeaveRow>(`${LEAVE_SELECT} WHERE l.student_user_id IN (SELECT student_user_id FROM parent_links WHERE parent_user_id=?) ORDER BY (l.status='pending') DESC, l.start_date DESC LIMIT 200`, [user.id]));
   if (perms.includes('leave.view'))
-    return json(await q<LeaveRow>(`${LEAVE_SELECT} WHERE l.status IN ('approved','pending') AND l.end_date>=date('now','-30 day') ORDER BY l.start_date LIMIT 300`));
+    return json(await q<LeaveRow>(`${LEAVE_SELECT} WHERE l.status IN ('approved','pending') AND l.end_date>=CURDATE() - INTERVAL 30 DAY ORDER BY l.start_date LIMIT 300`));
   if (perms.includes('leave.apply')) return json(await q<LeaveRow>(`${LEAVE_SELECT} WHERE l.student_user_id=? ORDER BY l.created_at DESC LIMIT 100`, [user.id]));
   throw new HttpError(403, 'Your role does not have access to leaves');
 });
@@ -460,7 +459,7 @@ on('POST', '/leaves', async ({ req }) => {
   if (reason.length < 3) throw new HttpError(400, 'Write a short reason');
   const [parent] = await q('SELECT 1 FROM parent_links WHERE student_user_id=?', [user.id]);
   if (!parent) throw new HttpError(409, 'Your parent is not linked to your account yet, so nobody can approve this. Ask the academy to link your parent first.');
-  const [row] = await q<{ id: number }>('INSERT INTO leaves (student_user_id,start_date,end_date,reason,course_id,course_name) VALUES (?,?,?,?,?,?) RETURNING id',
+  const [row] = await q<{ id: number }>('INSERT INTO leaves (student_user_id,start_date,end_date,reason,course_id,course_name) VALUES (?,?,?,?,?,?)',
     [user.id, b.start_date, b.end_date, reason.slice(0, 500), b.course_id || null, b.course_id ? (b.course_name || '').slice(0, 120) : null]);
   return json({ id: row.id }, 201);
 });
@@ -480,7 +479,7 @@ on('PATCH', '/leaves/:id', async ({ req, params }) => {
     if (!link) throw new HttpError(403, "Only the student's linked parent can decide this leave");
     if (leave.status !== 'pending') throw new HttpError(400, 'This request has already been decided');
   } else throw new HttpError(400, 'Unknown decision');
-  await q(`UPDATE leaves SET status=?, parent_note=?, decided_by=?, decided_at=datetime('now') WHERE id=?`, [decision, (note || '').trim().slice(0, 300) || null, user.id, id]);
+  await q(`UPDATE leaves SET status=?, parent_note=?, decided_by=?, decided_at=NOW() WHERE id=?`, [decision, (note || '').trim().slice(0, 300) || null, user.id, id]);
   return json({ ok: true });
 });
 
@@ -494,7 +493,7 @@ on('GET', '/admin', async ({ req }) => {
     q('SELECT * FROM demo_bookings ORDER BY created_at DESC LIMIT 200'),
     q(`SELECT u.id,u.name,u.email,u.role,u.avatar_url,u.created_at,
          EXISTS(SELECT 1 FROM google_tokens t WHERE t.user_id=u.id) AS connected,
-         (SELECT group_concat(c.subject, ', ') FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.student_user_id=u.id) AS courses
+         (SELECT GROUP_CONCAT(c.subject SEPARATOR ', ') FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.student_user_id=u.id) AS courses
        FROM users u ORDER BY u.created_at DESC LIMIT 500`),
     q<{ parent_user_id: number; student_user_id: number }>('SELECT parent_user_id,student_user_id FROM parent_links'),
   ]);
@@ -530,7 +529,7 @@ on('PUT', '/admin/permissions', async ({ req }) => {
   const { role, perms } = await readJson<{ role: Role; perms: string[] }>(req);
   if (!ROLES.includes(role as Role) || !Array.isArray(perms)) throw new HttpError(400, 'Pick a role and its permissions');
   const clean = perms.filter((p) => PERMISSIONS.some((x) => x.id === p));
-  await q(`INSERT INTO role_permissions (role,perms,updated_at) VALUES (?,?,datetime('now')) ON CONFLICT(role) DO UPDATE SET perms=excluded.perms, updated_at=datetime('now')`, [role, JSON.stringify(clean)]);
+  await q(`INSERT INTO role_permissions (role,perms,updated_at) VALUES (?,?,NOW()) ON DUPLICATE KEY UPDATE perms=VALUES(perms), updated_at=NOW()`, [role, JSON.stringify(clean)]);
   return json({ ok: true, perms: clean });
 });
 
@@ -538,7 +537,7 @@ on('POST', '/admin/link', async ({ req }) => {
   await allowed(req, 'desk.people');
   const { parent_id, student_id } = await readJson<{ parent_id: number; student_id: number }>(req);
   if (!Number.isInteger(parent_id) || !Number.isInteger(student_id) || parent_id === student_id) throw new HttpError(400, 'Pick a parent and a student');
-  await q('INSERT OR IGNORE INTO parent_links (parent_user_id,student_user_id) VALUES (?,?)', [parent_id, student_id]);
+  await q('INSERT IGNORE INTO parent_links (parent_user_id,student_user_id) VALUES (?,?)', [parent_id, student_id]);
   return json({ ok: true }, 201);
 });
 
