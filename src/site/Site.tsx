@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import '../ui/theme.css';
 import './site.css';
-import { CONTACT, FALLBACK_COURSES, FAQ, METHOD, PICTURES, pictureUrl, type Course } from './content';
+import { ADMISSION_STEPS, CONTACT, FALLBACK_COURSES, FAQ, METHOD, MODES, PICTURES, pictureUrl, type Course } from './content';
 import { TERM_COLOURS } from '../ui/cube';
 import { CubeFallback, useCube, type CubeHandle } from '../ui/Cube';
 import { Mark, Wordmark } from '../ui/Mark';
@@ -55,7 +55,8 @@ const LINKS = [
   ['#courses', 'Courses'],
   ['#method', 'Method'],
   ['#mentor', 'Mentor'],
-  ['#faq', 'FAQ'],
+  ['#admissions', 'Admissions'],
+  ['#visit', 'Contact'],
 ];
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -295,6 +296,74 @@ function Mentor() {
   );
 }
 
+/* ---------- admissions ---------- */
+function Admissions() {
+  return (
+    <section className="section wrap" id="admissions" aria-labelledby="admissions-title">
+      <div className="head" data-reveal>
+        <h2 className="display h2" id="admissions-title">Admission in four steps</h2>
+        <p>No entrance test and no payment before your child has sat a real class with us.</p>
+      </div>
+      <ol className="steps4">
+        {ADMISSION_STEPS.map((st, i) => (
+          <li key={st.name} className="glass" data-reveal>
+            <span className="steps4__n">0{i + 1}</span>
+            <h3 className="h3">{st.name}</h3>
+            <p>{st.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="modes" data-reveal>
+        <h3 className="display modes__title">Three ways to study</h3>
+        <div className="modes__grid">
+          {MODES.map((m) => (
+            <div key={m.name} className="mode glass">
+              <strong>{m.name}</strong>
+              <span>{m.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- visit ---------- */
+function Visit() {
+  const mapQuery = encodeURIComponent(`Raghvyon Academy, ${CONTACT.address}`);
+  return (
+    <section className="section wrap visit" id="visit" aria-labelledby="visit-title">
+      <div data-reveal>
+        <h2 className="display h2" id="visit-title">Talk to us</h2>
+        <p className="lead visit__lead">Call, WhatsApp or drop in at the centre in Dakshinpuri. A person answers, not a bot.</p>
+        <ul className="visit__list">
+          <li className="glass"><span>Call</span><a href={CONTACT.phoneHref}>{CONTACT.phone}</a></li>
+          <li className="glass"><span>WhatsApp</span><a href={CONTACT.whatsapp}>Send a message</a></li>
+          <li className="glass"><span>Email</span><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></li>
+          <li className="glass"><span>Centre</span><a href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} target="_blank" rel="noreferrer">{CONTACT.address}</a></li>
+        </ul>
+      </div>
+      <div className="visit__map glass" data-reveal>
+        <iframe title="Map to Raghvyon Academy, Dakshinpuri" src={`https://www.google.com/maps?q=${mapQuery}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- quick contact (always in reach on phones) ---------- */
+function QuickContact() {
+  return (
+    <div className="quick" aria-label="Quick contact">
+      <a className="quick__btn quick__btn--wa" href={CONTACT.whatsapp} aria-label="WhatsApp us">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+        <span>WhatsApp</span>
+      </a>
+      <a className="quick__btn quick__btn--call" href={CONTACT.phoneHref}><span>Call now</span></a>
+      <a className="quick__btn quick__btn--demo" href="#demo"><span>Free demo</span></a>
+    </div>
+  );
+}
+
 /* ---------- faq ---------- */
 function Faq() {
   return (
@@ -415,7 +484,7 @@ export function Footer({ children }: { children?: ReactNode }) {
             <Wordmark />
             <p>Concept-first classes for Grades 2 to 12, taught from New Delhi to students in India and the US.</p>
           </div>
-          <div className="foot__col"><h4>Academy</h4><a href="/#courses">Courses</a><a href="/#method">Method</a><a href="/#mentor">Mentor</a><a href="/#faq">FAQ</a></div>
+          <div className="foot__col"><h4>Academy</h4><a href="/#courses">Courses</a><a href="/#method">Method</a><a href="/#mentor">Mentor</a><a href="/#admissions">Admissions</a><a href="/#faq">FAQ</a></div>
           <div className="foot__col"><h4>Students</h4><a href="/portal">Sign in</a><a href="/#demo">Book a demo</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></div>
           <div className="foot__col"><h4>Contact</h4><a href={CONTACT.phoneHref}>{CONTACT.phone}</a><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a><span>{CONTACT.address}</span></div>
         </div>
@@ -492,10 +561,13 @@ export default function Site() {
         <Courses courses={courses} />
         <Method />
         <Mentor />
+        <Admissions />
         <Faq />
         <Cta />
         <Demo courses={courses} />
+        <Visit />
       </main>
+      <QuickContact />
       <Footer>
         <p className="foot__credits">
           Pictures, all public domain via Wikimedia Commons: {Object.values(PICTURES).map((p) => p.credit).join('; ')}. They show the world of each subject, not the academy.

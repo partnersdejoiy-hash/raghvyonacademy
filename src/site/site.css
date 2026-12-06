@@ -230,3 +230,52 @@
   .demo form { grid-template-columns: 1fr; }
   .foot__top { grid-template-columns: 1fr; gap: 24px; padding: 48px 0 24px; }
 }
+
+/* ---------- admissions ---------- */
+.steps4 { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: none; }
+.steps4 li { padding: 24px 22px 26px; display: grid; gap: 10px; align-content: start; }
+.steps4__n { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--lime); font-variant-numeric: tabular-nums; }
+.steps4 p { color: var(--fg-2); font-size: 15px; }
+.modes { margin-top: 56px; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px 48px; align-items: start; }
+.modes__title { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); letter-spacing: -0.03em; line-height: 1.05; }
+.modes__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mode { padding: 20px; display: grid; gap: 8px; }
+.mode strong { font-weight: 600; }
+.mode span { color: var(--fg-2); font-size: 15px; }
+
+/* ---------- visit ---------- */
+.visit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 56px; align-items: stretch; }
+.visit__lead { margin-top: 16px; max-width: 40ch; }
+.visit__list { list-style: none; padding: 0; margin-top: 28px; display: grid; gap: 10px; }
+.visit__list li { padding: 14px 18px; display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: baseline; }
+.visit__list span { font-size: 13px; color: var(--fg-3); }
+.visit__list a { font-weight: 500; transition: color 200ms; overflow-wrap: anywhere; }
+.visit__list a:hover { color: var(--lime); }
+.visit__map { overflow: hidden; min-height: 380px; padding: 0; }
+.visit__map iframe { width: 100%; height: 100%; min-height: 380px; border: 0; display: block; filter: grayscale(0.9) invert(0.92) contrast(0.9); }
+
+/* ---------- quick contact ---------- */
+.quick { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; gap: 8px; }
+.quick__btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 999px; font-weight: 600; font-size: 15px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6); transition: transform 200ms var(--ease), filter 200ms; }
+.quick__btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.quick__btn:active { transform: translateY(1px) scale(0.98); }
+.quick__btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.quick__btn svg { width: 20px; height: 20px; }
+.quick__btn--wa { background: #25d366; color: #06210f; }
+.quick__btn--call, .quick__btn--demo { display: none; }
+
+@media (max-width: 900px) {
+  .steps4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modes, .visit { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .steps4, .modes__grid { grid-template-columns: 1fr; }
+  /* phones: a full-width action bar, so calling or booking is one tap from anywhere */
+  .quick { left: 10px; right: 10px; bottom: 10px; padding: 6px; border-radius: 999px; background: rgba(12, 13, 18, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); }
+  .quick__btn { flex: 1; justify-content: center; padding: 0 10px; box-shadow: none; }
+  .quick__btn--wa span { display: none; }
+  .quick__btn--wa { flex: 0 0 48px; padding: 0; }
+  .quick__btn--call { display: inline-flex; background: var(--glass-2); color: var(--fg); }
+  .quick__btn--demo { display: inline-flex; background: var(--lime); color: #0c0d12; }
+  .foot { padding-bottom: 72px; }
+}

@@ -66,6 +66,19 @@ export const METHOD = [
   { name: 'Safe to be wrong', text: 'Mistakes are said out loud and worked through together. Confidence comes from being allowed to try.' },
 ];
 
+export const ADMISSION_STEPS = [
+  { name: 'Book the free demo', text: 'Fill the short form or WhatsApp us. We call within a day to fix a time that suits you.' },
+  { name: 'Diagnostic class', text: 'A full lesson with the mentor that also shows what your child already knows and where the gaps are.' },
+  { name: 'Batch and fee call', text: 'We suggest a small batch or one-to-one, share the timing and the fee, and answer every question.' },
+  { name: 'Start learning', text: 'Your child gets a portal login for classes, homework, attendance and leave, and you get one as a parent.' },
+];
+
+export const MODES = [
+  { name: 'Small online batch', text: 'A few students of the same grade, live with the mentor, from home in India or the US.' },
+  { name: 'One-to-one', text: 'A plan built around one student: catching up, moving ahead or preparing for a board exam.' },
+  { name: 'At the centre', text: 'Families in South Delhi can ask about sessions at J-393, Dakshinpuri.' },
+];
+
 export const FAQ = [
   { q: 'Is the first class really free?', a: 'Yes. The demo is a full lesson with the mentor, and booking it asks for no payment.' },
   { q: 'Are classes online or in Dakshinpuri?', a: 'Classes run online, so students in India and the US join from home. Families in South Delhi can ask about sessions at J-393, Dakshinpuri.' },
