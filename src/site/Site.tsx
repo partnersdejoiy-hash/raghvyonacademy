@@ -5,6 +5,7 @@ import './home.css';
 import { CONTACT, FALLBACK_COURSES, FAQ, type Course } from './content';
 import { INITIAL_COURSES } from '../data/initialData';
 import { Icon, MentorArt, PortalArt, WhatsAppGlyph } from './art';
+import { LearnPage, OnlineSection } from './Learn';
 
 const PHONE = '+91 84487 36983';
 /* Real photographs from Unsplash (free licence). They show learning in general, not Raghvyon's own students or staff. */
@@ -57,7 +58,10 @@ const Section = ({ id, tint, title, sub, children }: { id: string; tint?: boolea
 );
 
 /* ---------- top strip + nav ---------- */
-const LINKS = [['#courses', 'Courses'], ['#why', 'Why Raghvyon'], ['#parents', 'For parents'], ['#admission', 'Admission'], ['#faq', 'FAQs'], ['#contact', 'Contact']];
+// On /learn pages the section links point back to the home page.
+const HOME = location.pathname === '/' ? '' : '/';
+const LINKS_RAW = [['#courses', 'Courses'], ['#online', 'Online courses'], ['#why', 'Why Raghvyon'], ['#parents', 'For parents'], ['#admission', 'Admission'], ['#faq', 'FAQs'], ['#contact', 'Contact']];
+const LINKS = LINKS_RAW.map(([h, l]) => [HOME + h, l]);
 function Header() {
   const [open, setOpen] = useState(false);
   return (
@@ -74,14 +78,14 @@ function Header() {
           <nav className="nav__links" aria-label="Main">{LINKS.map(([h, l]) => <a key={h} href={h}>{l}</a>)}</nav>
           <div className="nav__end">
             <a className="btn btn--ghost" href="/portal">Login</a>
-            <a className="btn btn--cta" href="#demo">Book free demo</a>
+            <a className="btn btn--cta" href={`${HOME}#demo`}>Book free demo</a>
             <button className="nav__burger" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}><i /><i /><i /></button>
           </div>
         </div>
         <div id="menu" className="menu" hidden={!open} onClick={() => setOpen(false)}>
           {LINKS.map(([h, l]) => <a key={h} href={h}>{l}</a>)}
           <a href="/portal">Student and parent login</a>
-          <a className="btn btn--cta" href="#demo">Book free demo</a>
+          <a className="btn btn--cta" href={`${HOME}#demo`}>Book free demo</a>
         </div>
       </header>
     </>
@@ -98,7 +102,7 @@ function Hero() {
           <h1>Understand it once, <em>score in it forever.</em></h1>
           <p>Live classes in Maths, Science, English and more for Grades 2 to 12. Concepts first, with one mentor who knows your child, from Dakshinpuri, New Delhi to homes in India and the US.</p>
           <div className="hero__cta">
-            <a className="btn btn--cta btn--lg" href="#demo">Book a free demo class {Icon.arrow}</a>
+            <a className="btn btn--cta btn--lg" href={`${HOME}#demo`}>Book a free demo class {Icon.arrow}</a>
             <a className="btn btn--wa btn--lg" href={CONTACT.whatsapp}><WhatsAppGlyph /> WhatsApp us</a>
           </div>
           <ul className="hero__ticks">
@@ -180,7 +184,7 @@ function Courses({ courses }: { courses: Course[] }) {
               )}
               <div className="course__foot">
                 <button className="link" onClick={() => setOpen(isOpen ? null : c.slug)} aria-expanded={isOpen}>{isOpen ? 'Hide syllabus' : 'See syllabus'}</button>
-                <a className="btn btn--sm btn--soft" href="#demo" data-subject={c.subject}>Free demo</a>
+                <a className="btn btn--sm btn--soft" href={`${HOME}#demo`} data-subject={c.subject}>Free demo</a>
               </div>
             </article>
           );
@@ -189,7 +193,7 @@ function Courses({ courses }: { courses: Course[] }) {
           <h3>Not sure which course?</h3>
           <p>Tell us your child’s class and what feels hard. The mentor will suggest the right course in the free demo.</p>
           <div className="course__foot">
-            <a className="btn btn--cta" href="#demo">Book free demo</a>
+            <a className="btn btn--cta" href={`${HOME}#demo`}>Book free demo</a>
             <a className="btn btn--wa" href={CONTACT.whatsapp}><WhatsAppGlyph /> Ask on WhatsApp</a>
           </div>
         </article>
@@ -243,7 +247,7 @@ function TryIt() {
             ({a} + {b})² = <i className="c1">{a * a}</i> + <i className="c2">{a * b}</i> + <i className="c3">{a * b}</i> + <i className="c4">{b * b}</i> = <b>{(a + b) ** 2}</b>
           </p>
           <p className="try__note">One a², two ab and one b². Once a child sees the four blocks, a² + 2ab + b² never needs to be memorised again.</p>
-          <a className="btn btn--cta" href="#demo" data-subject="Mathematics">Book a free maths demo</a>
+          <a className="btn btn--cta" href={`${HOME}#demo`} data-subject="Mathematics">Book a free maths demo</a>
         </div>
         <div className="try__stage">
           <div className="try__grid" style={{ gridTemplateColumns: `${a}fr ${b}fr`, gridTemplateRows: `${a}fr ${b}fr` }} role="img" aria-label={`Square of side ${a + b} split into ${a * a}, ${a * b}, ${a * b} and ${b * b}`}>
@@ -327,7 +331,7 @@ function Mentor() {
           <div className="modes">
             {modes.map(([ic, t, d]) => <div key={t} className="mode"><span>{ic}</span><div><b>{t}</b><small>{d}</small></div></div>)}
           </div>
-          <a className="btn btn--cta" href="#demo">Meet the mentor in a free class</a>
+          <a className="btn btn--cta" href={`${HOME}#demo`}>Meet the mentor in a free class</a>
         </div>
       </div>
     </Section>
@@ -456,15 +460,15 @@ function Footer({ courses }: { courses: Course[] }) {
       <div className="wrap">
         <div className="foot__cta">
           <div><h2>Give your child one free class with us.</h2><p>If it is not right for them, we will tell you honestly.</p></div>
-          <div className="foot__cta-btns"><a className="btn btn--cta btn--lg" href="#demo">Book free demo</a><a className="btn btn--wa btn--lg" href={CONTACT.whatsapp}><WhatsAppGlyph /> WhatsApp</a></div>
+          <div className="foot__cta-btns"><a className="btn btn--cta btn--lg" href={`${HOME}#demo`}>Book free demo</a><a className="btn btn--wa btn--lg" href={CONTACT.whatsapp}><WhatsAppGlyph /> WhatsApp</a></div>
         </div>
         <div className="foot__grid">
           <div className="foot__brand">
             <a className="logo logo--light" href="/"><Mark /><span>Raghvyon<small>Academy</small></span></a>
             <p>Concept-first live classes for Grades 2 to 12. CBSE, ICSE and US curriculum. From Dakshinpuri, New Delhi to students in India and the US.</p>
           </div>
-          <div><h4>Courses</h4>{courses.map((c) => <a key={c.slug} href="#courses">{c.subject}</a>)}</div>
-          <div><h4>Academy</h4><a href="#why">Why Raghvyon</a><a href="#parents">For parents</a><a href="#admission">Admission</a><a href="#faq">FAQs</a><a href="/portal">Login</a></div>
+          <div><h4>Courses</h4>{courses.map((c) => <a key={c.slug} href={`${HOME}#courses`}>{c.subject}</a>)}</div>
+          <div><h4>Academy</h4><a href={`${HOME}#why`}>Why Raghvyon</a><a href={`${HOME}#parents`}>For parents</a><a href={`${HOME}#admission`}>Admission</a><a href={`${HOME}#faq`}>FAQs</a><a href="/portal">Login</a></div>
           <div><h4>Contact</h4><a href={CONTACT.phoneHref}>{PHONE}</a><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a><a href={MAPS} target="_blank" rel="noreferrer">{CONTACT.address}</a></div>
         </div>
         <div className="foot__last">
@@ -484,7 +488,7 @@ function Floaters() {
       <div className="mbar" aria-label="Quick contact">
         <a href={CONTACT.phoneHref}>{Icon.phone}Call</a>
         <a href={CONTACT.whatsapp}><WhatsAppGlyph />WhatsApp</a>
-        <a className="mbar__cta" href="#demo">Free demo</a>
+        <a className="mbar__cta" href={`${HOME}#demo`}>Free demo</a>
       </div>
     </>
   );
@@ -496,14 +500,17 @@ export default function Site() {
     fetch('/api/courses').then((r) => (r.ok ? r.json() : null)).then((rows) => Array.isArray(rows) && rows.length && setCourses(rows)).catch(() => {});
   }, []);
   useReveal();
+  const learnSlug = location.pathname.match(/^\/learn\/([\w-]+)/)?.[1];
   return (
     <div className="rv">
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href={`${HOME}#main`}>Skip to content</a>
       <Header />
       <main id="main">
+        {learnSlug ? <LearnPage slug={learnSlug} /> : <>
         <Hero />
         <Facts />
         <Courses courses={courses} />
+        <OnlineSection />
         <Why />
         <TryIt />
         <Parents />
@@ -512,6 +519,7 @@ export default function Site() {
         <Faq />
         <Demo courses={courses} />
         <Contact />
+        </>}
       </main>
       <Footer courses={courses} />
       <Floaters />

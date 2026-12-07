@@ -152,3 +152,109 @@ html .pick__book { font-size: 18px; font-weight: 800; color: var(--fg); margin: 
   html .pick--subject { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   html .pick--chapter { grid-template-columns: 1fr; }
 }
+
+/* ---------- online learning: catalogue, player, tests, builder ---------- */
+html .lsec { margin-top: 8px; margin-bottom: 28px; }
+html .lsec > h2 { font-size: 20px; font-weight: 800; margin: 0 0 14px; }
+html .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+html .lcard { display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; border-radius: 22px; text-align: left; color: var(--fg); border: 1px solid var(--line); transition: transform 200ms var(--ease), box-shadow 200ms; }
+html button.lcard { cursor: pointer; font: inherit; }
+html .lcard:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -20px rgba(22, 34, 74, 0.45); }
+html .lcard__body { display: grid; gap: 8px; align-content: start; padding: 16px 18px 18px; }
+html .lcard__body > strong { font-size: 17px; font-weight: 800; line-height: 1.3; }
+html .lcard__body small { color: var(--fg-3); font-weight: 600; font-size: 13px; }
+html .lcover { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 82% 18%, #f26a1b 0 13%, transparent 14%), linear-gradient(135deg, #2453e8, #16224a); color: #fff; }
+html .lcover--tests { background: radial-gradient(circle at 82% 18%, #ffc83d 0 13%, transparent 14%), linear-gradient(135deg, #f26a1b, #b4410b); }
+html .lcover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html .lcover > span { font-size: 52px; font-weight: 800; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25)); }
+html .lcover em { position: absolute; left: 12px; bottom: 12px; font-style: normal; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.95); color: var(--fg); }
+html .lprog { height: 8px; border-radius: 99px; background: var(--glass-3); overflow: hidden; }
+html .lprog i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2453e8, #f26a1b); transition: width 400ms var(--ease); }
+html .lprice { display: flex; align-items: baseline; gap: 10px; }
+html .lprice b { font-size: 22px; font-weight: 800; color: var(--fg); }
+html .lprice s { color: var(--fg-3); font-weight: 600; }
+
+html .player { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+html .player__main { display: grid; gap: 16px; min-width: 0; }
+html .player__side { display: grid; gap: 14px; position: sticky; top: 16px; }
+@media (max-width: 960px) { html .player { grid-template-columns: minmax(0, 1fr); } html .player__side { position: static; } }
+html .player .pagehead { margin: 0; }
+html .player .pagehead .display { font-size: clamp(24px, 3vw, 34px); margin-top: 8px; }
+html .lbuy { display: grid; gap: 10px; padding: 18px; border-radius: 20px; }
+html .lbuy small { color: var(--fg-3); font-weight: 600; }
+html .lbuy .btn { width: 100%; justify-content: center; }
+html .outline { list-style: none; margin: 0; padding: 8px; border-radius: 20px; display: grid; gap: 2px; max-height: 70vh; overflow: auto; }
+html .outline button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 10px; border-radius: 14px; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; }
+html .outline button:hover:not(:disabled) { background: var(--glass-2); }
+html .outline button[aria-current='true'] { background: #e7eeff; }
+html .outline button:disabled { cursor: not-allowed; opacity: 0.6; }
+html .outline button > svg { width: 18px; height: 18px; color: var(--fg-3); }
+html .outline__n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--glass-2); font-weight: 800; font-size: 14px; color: var(--fg-2); }
+html .outline__n.is-done { background: var(--ok); color: #fff; }
+html .outline__t { display: grid; gap: 2px; font-weight: 700; font-size: 15px; line-height: 1.3; }
+html .outline__t small, html .blist small { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; color: var(--fg-3); }
+html .outline__t small svg, html .blist small svg { width: 14px; height: 14px; }
+html .vframe { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #0d1530; box-shadow: var(--shadow); }
+html .vframe iframe, html .vframe video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+html .lhero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; border-radius: 22px; }
+html .lhero > div:last-child { padding: 20px 22px 24px; }
+html .lhero .display { font-size: clamp(26px, 3.2vw, 38px); margin: 0 0 6px; }
+
+html .ltest { display: grid; gap: 18px; justify-items: start; }
+html .ltest__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+html .ltest__facts div { display: grid; gap: 2px; padding: 14px 16px; border-radius: 16px; background: var(--glass-2); }
+html .ltest__facts b { font-size: 26px; font-weight: 800; color: var(--blue); }
+html .ltest__facts span { font-size: 13px; font-weight: 600; color: var(--fg-2); }
+html .ltest__past { width: 100%; }
+html .ltest__past h3 { font-size: 16px; margin: 0 0 8px; }
+html .ltest__past ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+html .ltest__past li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--glass-2); font-weight: 600; }
+html .lrun { display: grid; gap: 14px; }
+html .lrun__bar { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 16px; font-weight: 700; }
+html .ltimer { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 800; color: var(--blue); }
+html .ltimer.is-low { color: var(--danger); }
+html .qprompt { font-size: 18px; font-weight: 600; line-height: 1.55; margin: 0 0 14px; white-space: pre-wrap; }
+html .qopts { display: grid; gap: 10px; margin-bottom: 16px; }
+html .qopts label { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); cursor: pointer; font-weight: 600; transition: border-color 150ms, background 150ms; }
+html .qopts label:hover { border-color: var(--line-2); }
+html .qopts label.is-on { border-color: var(--blue); background: #eef3ff; }
+html .qopts input { position: absolute; opacity: 0; pointer-events: none; }
+html .qopts label:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+html .qopts__k { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--glass-2); font-weight: 800; }
+html .qopts label.is-on .qopts__k { background: var(--blue); color: #fff; }
+html .qpal { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 16px; }
+html .qpal button { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-weight: 800; color: var(--fg-2); cursor: pointer; }
+html .qpal button.is-done { background: #e6f8ee; border-color: #9fd9b6; color: var(--ok); }
+html .qpal button[aria-current='true'] { border-color: var(--blue); color: var(--blue); }
+html .lscore { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 18px 20px; border-radius: 20px; margin-bottom: 16px; }
+html .lscore > div:nth-child(2) { display: grid; gap: 4px; }
+html .lscore strong { font-size: 19px; font-weight: 800; }
+html .lscore span { color: var(--fg-2); }
+html .lscore__ring { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: conic-gradient(var(--blue) calc(var(--p) * 1%), var(--glass-3) 0); }
+html .lscore__ring b { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: #fff; font-size: 19px; font-weight: 800; }
+@media (max-width: 600px) { html .lscore { grid-template-columns: auto 1fr; } html .lscore .btn { grid-column: 1 / -1; } html .ltest__facts { grid-template-columns: 1fr 1fr; } }
+html .qreview { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+html .qreview > li { border-left: 5px solid var(--ok); }
+html .qreview > li.is-wrong { border-left-color: var(--danger); }
+html .qreview ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+html .qreview ul li { padding: 8px 12px; border-radius: 10px; background: var(--glass-2); font-weight: 600; }
+html .qreview ul li.is-answer { background: #e6f8ee; color: #136b37; }
+html .qreview ul li.is-chosen { background: #fdecec; color: var(--danger); }
+html .qexp { padding: 10px 14px; border-radius: 12px; background: #fff7ec; border: 1px solid #ffe0bd; }
+html .qexp p { margin: 0; }
+
+html .check { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+html .check input { width: 20px; height: 20px; accent-color: var(--blue); }
+html .bitem { padding: 16px; border-radius: 16px; background: var(--glass-2); margin-bottom: 14px; }
+html .blist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+html .blist > li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); }
+html .blist > li > div:nth-child(2) { display: grid; gap: 2px; }
+@media (max-width: 700px) { html .blist > li { grid-template-columns: auto 1fr; } html .blist .actions { grid-column: 1 / -1; } }
+html .qedit { margin-bottom: 14px; border: 1px solid var(--line); }
+html .qedit legend { font-weight: 800; padding: 0 6px; }
+html .qedit__opt { display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: center; }
+html .qedit__opt input[type='radio'] { width: 20px; height: 20px; accent-color: var(--ok); }
+html .qedit__opt > span { font-weight: 800; color: var(--fg-2); }
+/* The "big idea" highlight is for chapter notes only; lessons and tests read as plain text. */
+html .player .md > p:first-child { padding: 0; background: none; border-radius: 0; }
+html .lcover > span svg { width: 60px; height: 60px; stroke-width: 2.2; }

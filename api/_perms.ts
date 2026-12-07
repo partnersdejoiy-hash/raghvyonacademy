@@ -22,6 +22,7 @@ export const PERMISSIONS = [
   { id: 'notes.write', label: 'Write progress notes for students' },
   { id: 'resources.view', label: 'Read the Resources Center (chapter notes)' },
   { id: 'resources.manage', label: 'Add and edit Resources Center notes' },
+  { id: 'lms.manage', label: 'Build online courses and tests, grant access, see orders' },
 ] as const;
 export type Perm = (typeof PERMISSIONS)[number]['id'];
 
@@ -30,7 +31,7 @@ export const DEFAULTS: Record<Role, Perm[]> = {
   student: ['classroom.view', 'calendar.view', 'academy.enroll', 'tools.gmail', 'attendance.view', 'leave.apply', 'fees.view', 'notes.view', 'resources.view'],
   parent: ['classroom.view', 'calendar.view', 'tools.gmail', 'attendance.view', 'leave.approve', 'fees.view', 'notes.view', 'resources.view'],
   teacher: TEACHER,
-  admin: [...TEACHER, 'desk.demos', 'desk.people', 'desk.courses', 'desk.fees', 'fees.view'],
+  admin: [...TEACHER, 'desk.demos', 'desk.people', 'desk.courses', 'desk.fees', 'fees.view', 'lms.manage'],
 };
 
 export async function permsFor(role: Role): Promise<Perm[]> {

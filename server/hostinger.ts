@@ -6,6 +6,7 @@ import { q, d1 } from '../api/_lib.js';
 import schema from '../db/mysql.sql';
 import seed from '../db/seed.sql';
 import { NOTES } from '../db/resources/index';
+import { STARTER } from '../db/lms-seed';
 
 const TABLES = ['users', 'courses', 'enrollments', 'demo_bookings', 'google_tokens', 'parent_links', 'attendance', 'leaves', 'role_permissions'];
 
@@ -55,6 +56,19 @@ async function prepareDb() {
         [slug, Number(grade), subject, book, Number(chapter), title, body],
       );
     }
+  }
+  // Free starter test series, created once (if the academy deletes it, it is not recreated: app_meta remembers).
+  const [seeded] = await q('SELECT v FROM app_meta WHERE k=?', ['lms_starter']);
+  if (!seeded) {
+    const s = STARTER;
+    const [c] = await q<{ id: number; affected: number }>('INSERT IGNORE INTO lms_courses (slug,kind,title,tagline,description,grade,subject,price_paise,validity_days,published,sort) VALUES (?,?,?,?,?,?,?,0,0,1,0)', [s.slug, s.kind, s.title, s.tagline, s.description, s.grade, s.subject]);
+    // affected=0: the other site sharing this database seeded it a moment ago.
+    if (c.affected) for (const [n, t] of s.tests.entries()) {
+      const [it] = await q<{ id: number }>("INSERT INTO lms_items (course_id,position,kind,title,body,duration_min,free_preview) VALUES (?,?,'test',?,?,?,1)", [c.id, n + 1, t.title, t.body, t.duration_min]);
+      for (const [k, [prompt, options, answer, explanation]] of t.questions.entries())
+        await q('INSERT INTO lms_questions (item_id,position,prompt,options,answer,explanation) VALUES (?,?,?,?,?,?)', [it.id, k + 1, prompt, JSON.stringify(options), answer, explanation]);
+    }
+    await q('INSERT IGNORE INTO app_meta (k,v) VALUES (?,NOW())', ['lms_starter']);
   }
   // Course catalogue on a fresh database (no-op when rows exist).
   await q(seed.replace(/INSERT OR IGNORE/g, 'INSERT IGNORE').trim().replace(/;$/, ''));

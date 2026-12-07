@@ -7,6 +7,7 @@ import {
 } from './_lib.js';
 import { authUrl, exchangeCode, idTokenPayload, storeTokens, grantedScopes, hasClassroom, classroom, calendar, roleToScope } from './_google.js';
 import { PERMISSIONS, allPerms, effectivePerms, isSuperAdmin, type Perm } from './_perms.js';
+import { lmsRoutes } from './_lms.js';
 
 /** Load the user and check one permission. */
 async function allowed(req: Request, perm: Perm) {
@@ -687,6 +688,8 @@ on('POST', '/notes', async ({ req }) => {
   return json({ ok: true }, 201);
 });
 
+
+lmsRoutes(on);
 
 /* ---------------- resources center (chapter notes) ---------------- */
 

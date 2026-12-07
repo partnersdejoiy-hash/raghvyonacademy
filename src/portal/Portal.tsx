@@ -9,7 +9,7 @@ import { Mark, Wordmark } from '../ui/Mark';
 type Role = 'student' | 'parent' | 'teacher' | 'admin';
 type User = { id: number; email: string; name: string; role: Role; avatar_url: string | null; must_reset?: number };
 type Child = { id: number; name: string; email: string; avatar_url: string | null; connected: boolean };
-type Perm = 'classroom.view' | 'classroom.manage' | 'calendar.view' | 'calendar.manage' | 'academy.enroll' | 'tools.gmail' | 'attendance.view' | 'attendance.mark' | 'leave.apply' | 'leave.approve' | 'leave.view' | 'desk.demos' | 'desk.people' | 'desk.courses' | 'desk.fees' | 'fees.view' | 'notes.view' | 'notes.write' | 'resources.view' | 'resources.manage';
+type Perm = 'classroom.view' | 'classroom.manage' | 'calendar.view' | 'calendar.manage' | 'academy.enroll' | 'tools.gmail' | 'attendance.view' | 'attendance.mark' | 'leave.apply' | 'leave.approve' | 'leave.view' | 'desk.demos' | 'desk.people' | 'desk.courses' | 'desk.fees' | 'fees.view' | 'notes.view' | 'notes.write' | 'resources.view' | 'resources.manage' | 'lms.manage';
 type AttStatus = 'present' | 'absent' | 'late' | 'leave';
 type Leave = { id: number; student_user_id: number; student_name: string; student_email: string; start_date: string; end_date: string; reason: string; course_name: string | null; status: 'pending' | 'approved' | 'rejected' | 'cancelled'; parent_note: string | null; decided_by_name: string | null; decided_at: string | null; created_at: string };
 type Me = { user: User; parents: { id: number; name: string; email: string }[]; perms: Perm[]; superAdmin: boolean; courseIds: number[]; classroom: { connected: boolean; as: 'student' | 'teacher' }; children: Child[] };
@@ -58,12 +58,16 @@ const I = {
   rupee: 'M6 3h12M6 8h12M14 21 6 13h3a5 5 0 0 0 0-10',
   note: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   user: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  play: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM10 8l6 4-6 4z',
   lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0V7a5 5 0 0 1 10 0v4',
 };
 
 /* ---------- sign in ---------- */
 function SignIn({ onDone }: { onDone: () => void }) {
-  const error = new URLSearchParams(location.search).get('error');
+  const sp = new URLSearchParams(location.search);
+  const error = sp.get('error');
+  sp.delete('error');
+  const keep = sp.toString() ? `?${sp}` : ''; // ?buy=slug from the course page survives sign-in
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,7 +75,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
     setBusy(true); setErr('');
-    try { await post(mode === 'in' ? '/api/auth/login' : '/api/auth/register', data); history.replaceState(null, '', '/portal'); onDone(); }
+    try { await post(mode === 'in' ? '/api/auth/login' : '/api/auth/register', data); history.replaceState(null, '', `/portal${keep}`); onDone(); }
     catch (x) { setErr(x instanceof Error ? x.message : 'Could not sign in'); }
     setBusy(false);
   }
@@ -82,7 +86,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
         <h1 className="display">Your classroom, in one place.</h1>
         <p className="lead">Classes, assignments, due dates and announcements from Google Classroom, with the academy's own courses alongside. One Google sign-in for students, parents and teachers.</p>
         {error && <p className="msg msg--err" role="alert">{error}</p>}
-        <a className="gbtn" href="/api/auth/google/start?next=%2Fportal">
+        <a className="gbtn" href={`/api/auth/google/start?next=${encodeURIComponent(`/portal${keep}`)}`}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.9l-7.8 6C6.5 42.6 14.6 48 24 48z"/></svg>
           Continue with Google
         </a>
@@ -893,6 +897,8 @@ const navFor = (me: Me): NavItem[] => {
   else if (can(me, 'attendance.view')) items.push({ id: 'attendance', label: 'Attendance', icon: I.check });
   if (can(me, 'leave.apply') || can(me, 'leave.approve') || can(me, 'leave.view')) items.push({ id: 'leave', label: 'Leave', icon: I.leave });
   if (can(me, 'desk.demos') || can(me, 'desk.people')) items.unshift({ id: 'desk', label: 'Academy desk', icon: I.inbox });
+  if (me.user.role !== 'teacher') items.push({ id: 'learn', label: 'My learning', icon: I.play });
+  if (can(me, 'lms.manage')) items.push({ id: 'builder', label: 'Course builder', icon: I.play });
   if (can(me, 'resources.view')) items.push({ id: 'resources', label: 'Resources', icon: I.lib });
   if (can(me, 'notes.write')) items.push({ id: 'notes', label: 'Progress notes', icon: I.note });
   else if (can(me, 'notes.view')) items.push({ id: 'notes', label: 'Progress', icon: I.note });
@@ -906,7 +912,8 @@ const navFor = (me: Me): NavItem[] => {
 export default function Portal() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [courses, setCourses] = useState<Course[]>(FALLBACK_COURSES);
-  const [view, setView] = useState('');
+  const [tick, setTick] = useState(0); // a nav tap on the current section returns to its start
+  const [view, setView] = useState(() => (/[?&](buy|paid)=/.test(location.search) ? 'learn' : ''));
   const load = useCallback(() => api<Me>('/api/me').then(setMe).catch(() => setMe(null)), []);
   useEffect(() => {
     document.title = 'Portal — Raghvyon Academy';
@@ -922,7 +929,7 @@ export default function Portal() {
   const role = me.user.role;
   if (me.user.must_reset) return <ForceReset me={me} onDone={load} onSignOut={signOut} />;
   return (
-    <Shell me={me} items={items} view={view} setView={setView} onSignOut={signOut}>
+    <Shell me={me} items={items} view={view} setView={(v) => { setView(v); setTick((t) => t + 1); }} onSignOut={signOut}>
       {view === 'home' && role === 'parent' && <ParentHome me={me} />}
       {view === 'home' && role !== 'parent' && <StudentHome me={me} reloadMe={load} courses={courses} />}
       {view === 'teach' && <TeacherHome me={me} />}
@@ -935,7 +942,9 @@ export default function Portal() {
       {view === 'fees' && <Fees me={me} />}
       {view === 'notes' && <Notes me={me} />}
       {view === 'account' && <Account me={me} />}
-      {view === 'resources' && <Resources me={me} />}
+      {view === 'resources' && <Resources key={tick} me={me} />}
+      {view === 'learn' && <Learn key={tick} me={me} />}
+      {view === 'builder' && <CourseBuilder key={tick} />}
     </Shell>
   );
 }
@@ -1429,6 +1438,561 @@ function Resources({ me }: { me: Me }) {
         </section>
       ))}
       {books.length === 0 && <Empty><p>No chapters match.</p></Empty>}
+    </>
+  );
+}
+
+/* ---------- online learning (courses + test series) ---------- */
+type LCourse = { id: number; slug: string; kind: 'course' | 'tests'; title: string; tagline: string; description: string; grade: string; subject: string; price_paise: number; mrp_paise: number; validity_days: number; cover_url: string | null };
+type LCat = LCourse & { lessons: number; tests: number };
+type LMine = LCourse & { total: number; done: number; expires_at: string | null };
+type LOutline = { id: number; kind: 'video' | 'note' | 'test'; title: string; duration_min: number; free_preview: boolean };
+type LDetail = { course: LCourse & { published: boolean }; items: LOutline[]; owned: boolean; manager: boolean; done: number[]; expires_at: string | null };
+type LItem = LOutline & { course_id: number; video_url: string | null; body: string | null; questions?: number; attempts?: { id: number; score: number; total: number; submitted_at: string }[] };
+type LReview = { id: number; item_id: number; score: number; total: number; questions: { id: number; prompt: string; options: string[]; answer: number; chosen: number | null; explanation: string | null }[] };
+
+const KIND_ICON: Record<LOutline['kind'], string> = {
+  video: 'M5 3l14 9-14 9V3z',
+  note: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',
+  test: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+};
+const KIND_LABEL = { video: 'Video', note: 'Notes', test: 'Test' };
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const price = (c: Pick<LCourse, 'price_paise'>) => (c.price_paise ? rupees(c.price_paise) : 'Free');
+
+/** YouTube / Vimeo links become privacy-friendly embeds; anything else plays as a plain video file. */
+function Video({ url, title }: { url: string; title: string }) {
+  let src = '';
+  try {
+    const u = new URL(url);
+    const yt = u.hostname.includes('youtu.be') ? u.pathname.slice(1) : u.hostname.includes('youtube') ? u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() : '';
+    if (yt) src = `https://www.youtube-nocookie.com/embed/${yt}?rel=0&modestbranding=1`;
+    else if (u.hostname.includes('vimeo.com')) src = `https://player.vimeo.com/video/${u.pathname.split('/').filter(Boolean).pop()}`;
+  } catch { /* not a URL: shown as a file below */ }
+  return (
+    <div className="vframe">
+      {src ? <iframe src={src} title={title} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen /> : <video src={url} controls controlsList="nodownload" playsInline />}
+    </div>
+  );
+}
+
+const Cover = ({ c }: { c: Pick<LCourse, 'cover_url' | 'subject' | 'kind' | 'grade'> }) => (
+  <div className={`lcover lcover--${c.kind}`}>
+    {c.cover_url ? <img src={c.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true"><Icon d={c.kind === 'tests' ? KIND_ICON.test : I.play} /></span>}
+    <em>{c.kind === 'tests' ? 'Test series' : 'Course'}{c.grade ? ` · ${c.grade}` : ''}</em>
+  </div>
+);
+
+async function buy(c: Pick<LCourse, 'id'>, onOwned: () => void, setErr: (s: string) => void) {
+  try {
+    const r = await post<{ owned?: boolean; url?: string }>('/api/lms/checkout', { course_id: c.id });
+    if (r.owned) onOwned();
+    else if (r.url) location.href = r.url;
+  } catch (x) { setErr(x instanceof Error ? x.message : 'Could not start the payment'); }
+}
+
+function Learn({ me }: { me: Me }) {
+  const [mine, setMine] = useState<LMine[] | null>(null);
+  const [cat, setCat] = useState<LCat[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
+  const load = useCallback(() => {
+    api<LMine[]>('/api/lms/mine').then(setMine).catch((e) => setErr(e.message));
+    api<LCat[]>('/api/lms/catalog').then(setCat).catch(() => {});
+  }, []);
+  useEffect(() => {
+    void load();
+    const p = new URLSearchParams(location.search);
+    const paid = p.get('paid'), want = p.get('buy');
+    if (paid || want) history.replaceState(null, '', '/portal');
+    if (paid) post<{ paid: boolean; slug: string; title: string }>(`/api/lms/orders/${encodeURIComponent(paid)}/verify`, {})
+      .then((r) => { if (r.paid) { setMsg(`Payment received. ${r.title} is now open for you.`); setOpen(r.slug); load(); } else setErr('We have not received this payment yet. If money left your account, it usually shows here within a few minutes. Refresh this page, or WhatsApp the academy.'); })
+      .catch((e) => setErr(e.message));
+    else if (want) setOpen(want);
+  }, [load]);
+
+  if (open) return <CoursePlayer slug={open} me={me} onBack={() => { setOpen(null); load(); }} flash={msg} />;
+  if (!mine) return <p className="muted">{err || 'Loading…'}</p>;
+  const ownedIds = new Set(mine.map((c) => c.id));
+  const explore = cat.filter((c) => !ownedIds.has(c.id));
+  return (
+    <>
+      <div className="pagehead"><div><h1 className="display">My learning</h1><p>Recorded classes, chapter notes and timed tests from Raghvyon teachers. Learn at your own pace.</p></div></div>
+      {msg && <p className="msg msg--ok">{msg}</p>}
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      {mine.length > 0 && (
+        <section className="lsec">
+          <h2>Continue learning</h2>
+          <div className="lgrid">{mine.map((c) => {
+            const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+            return (
+              <button key={c.id} className="lcard glass" onClick={() => setOpen(c.slug)}>
+                <Cover c={c} />
+                <div className="lcard__body">
+                  <strong>{c.title}</strong>
+                  <div className="lprog" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progress"><i style={{ width: `${pct}%` }} /></div>
+                  <small>{c.done} of {c.total} done{c.expires_at ? ` · access till ${fmtDate(c.expires_at, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</small>
+                </div>
+              </button>
+            );
+          })}</div>
+        </section>
+      )}
+      <section className="lsec">
+        <h2>{mine.length ? 'More from Raghvyon' : 'Courses and test series'}</h2>
+        {explore.length === 0 ? <Empty><p>{cat.length ? 'You have every course we offer right now.' : 'Online courses and test series are coming soon. Your teachers are recording them.'}</p></Empty> : (
+          <div className="lgrid">{explore.map((c) => (
+            <article key={c.id} className="lcard glass">
+              <Cover c={c} />
+              <div className="lcard__body">
+                <strong>{c.title}</strong>
+                {c.tagline && <span className="muted">{c.tagline}</span>}
+                <small>{[c.lessons && plural(c.lessons, 'lesson'), c.tests && plural(c.tests, 'test')].filter(Boolean).join(' · ') || 'Being prepared'}</small>
+                <div className="lprice"><b>{price(c)}</b>{c.mrp_paise > c.price_paise && <s>{rupees(c.mrp_paise)}</s>}</div>
+                <div className="actions">
+                  <button className="btn btn--sm" onClick={() => (c.price_paise ? setOpen(c.slug) : buy(c, () => setOpen(c.slug), setErr))}>{c.price_paise ? 'View course' : 'Start free'}</button>
+                </div>
+              </div>
+            </article>
+          ))}</div>
+        )}
+      </section>
+      {!can(me, 'lms.manage') && <p className="tiny muted">Bought a course but it is not here? WhatsApp us at <a href={CONTACT.whatsapp}>{CONTACT.phone}</a> with your payment receipt.</p>}
+    </>
+  );
+}
+
+function CoursePlayer({ slug, me, onBack, flash }: { slug: string; me: Me; onBack: () => void; flash?: string }) {
+  const [d, setD] = useState<LDetail | null>(null);
+  const [item, setItem] = useState<LItem | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api<LDetail>(`/api/lms/courses/${encodeURIComponent(slug)}`).then(setD).catch((e) => setErr(e.message)), [slug]);
+  useEffect(() => void load(), [load]);
+  const openItem = (id: number) => api<LItem>(`/api/lms/items/${id}`).then((x) => { setItem(x); setErr(''); scrollTo({ top: 0 }); }).catch((e) => setErr(e.message));
+  // Open the first unfinished lesson the learner may watch.
+  useEffect(() => {
+    if (!d || item) return;
+    const can = d.items.filter((x) => d.owned || d.manager || x.free_preview);
+    const next = can.find((x) => !d.done.includes(x.id)) || can[0];
+    if (next) void openItem(next.id);
+  }, [d, item]);
+
+  if (!d) return <p className="muted">{err || 'Loading…'}</p>;
+  const { course: c } = d;
+  const unlocked = (x: LOutline) => d.owned || d.manager || x.free_preview;
+  const at = item ? d.items.findIndex((x) => x.id === item.id) : -1;
+  const next = d.items.slice(at + 1).find(unlocked);
+  const markDone = async () => { if (!item) return; await post(`/api/lms/items/${item.id}/done`, {}).catch(() => {}); await load(); if (next) void openItem(next.id); };
+  const pct = d.items.length ? Math.round((d.done.length / d.items.length) * 100) : 0;
+  const BuyBox = () => (
+    <div className="lbuy glass">
+      <div className="lprice"><b>{price(c)}</b>{c.mrp_paise > c.price_paise && <s>{rupees(c.mrp_paise)}</s>}</div>
+      <small>{c.validity_days ? `${c.validity_days} days access` : 'Lifetime access'} · {plural(d.items.length, 'lesson')} and tests</small>
+      <button className="btn" disabled={busy} onClick={async () => { setBusy(true); await buy(c, load, setErr); setBusy(false); }}>{busy ? 'Opening payment…' : c.price_paise ? `Buy for ${price(c)}` : 'Start free'}</button>
+      <small className="muted">Secure payment by DEJOIY Pay: UPI, cards, netbanking.</small>
+    </div>
+  );
+
+  return (
+    <>
+      <nav className="crumbs" aria-label="Where you are"><button onClick={onBack}>My learning</button><span>›</span><span aria-current="page">{c.title}</span></nav>
+      {flash && <p className="msg msg--ok">{flash}</p>}
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      <div className="player">
+        <div className="player__main">
+          {item ? (
+            <>
+              <div className="pagehead">
+                <div><span className="chip">{KIND_LABEL[item.kind]}{item.kind === 'test' && item.duration_min ? ` · ${item.duration_min} min` : ''}</span><h1 className="display">{item.title}</h1></div>
+              </div>
+              {item.kind === 'test' ? <TestRunner key={item.id} item={item} onFinished={load} /> : (
+                <>
+                  {item.video_url && <Video url={item.video_url} title={item.title} />}
+                  {item.body && <article className="panel glass note-read"><Md text={item.body} /></article>}
+                  <div className="actions" style={{ justifyContent: 'flex-end' }}>
+                    {d.done.includes(item.id) ? <span className="chip chip--ok">Done</span> : (d.owned || d.manager) && <button className="btn btn--glass btn--sm" onClick={markDone}>Mark as done{next ? ' and continue' : ''}</button>}
+                    {next && d.done.includes(item.id) && <button className="btn btn--sm" onClick={() => openItem(next.id)}>Next: {next.title} →</button>}
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <div className="lhero glass">
+              <Cover c={c} />
+              <div>
+                <h1 className="display">{c.title}</h1>
+                {c.tagline && <p className="lead">{c.tagline}</p>}
+              </div>
+            </div>
+          )}
+          {(!item || !d.owned) && c.description && <article className="panel glass note-read"><h2>About this {c.kind === 'tests' ? 'test series' : 'course'}</h2><Md text={c.description} /></article>}
+        </div>
+        <aside className="player__side">
+          {!d.owned && !d.manager ? <BuyBox /> : (
+            <div className="lbuy glass">
+              <strong>Your progress</strong>
+              <div className="lprog"><i style={{ width: `${pct}%` }} /></div>
+              <small>{d.done.length} of {d.items.length} done{d.expires_at ? ` · access till ${fmtDate(d.expires_at, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</small>
+              {d.manager && !d.owned && <small className="muted">You are seeing everything because you manage courses.</small>}
+            </div>
+          )}
+          <ol className="outline glass">
+            {d.items.map((x, n) => {
+              const ok = unlocked(x);
+              return (
+                <li key={x.id}>
+                  <button aria-current={item?.id === x.id ? 'true' : undefined} disabled={!ok} onClick={() => openItem(x.id)}>
+                    <span className={`outline__n ${d.done.includes(x.id) ? 'is-done' : ''}`}>{d.done.includes(x.id) ? '✓' : n + 1}</span>
+                    <span className="outline__t">{x.title}<small><Icon d={KIND_ICON[x.kind]} />{KIND_LABEL[x.kind]}{x.duration_min ? ` · ${x.duration_min} min` : ''}{!d.owned && x.free_preview ? ' · Free preview' : ''}</small></span>
+                    {!ok && <Icon d={I.lock} />}
+                  </button>
+                </li>
+              );
+            })}
+            {d.items.length === 0 && <li className="muted" style={{ padding: 14 }}>Lessons are being added.</li>}
+          </ol>
+          {me.user.role === 'parent' && <p className="tiny muted">Buying for your child? Sign in with their account, or ask the academy to add the course to it.</p>}
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function TestRunner({ item, onFinished }: { item: LItem; onFinished: () => void }) {
+  const [run, setRun] = useState<{ attempt: number; duration_min: number; questions: { id: number; prompt: string; options: string[] }[]; ends: number } | null>(null);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [at, setAt] = useState(0);
+  const [left, setLeft] = useState(0);
+  const [review, setReview] = useState<LReview | null>(null);
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+
+  const submit = useCallback(async () => {
+    if (!run) return;
+    setBusy(true);
+    try { setReview(await post<LReview>(`/api/lms/attempts/${run.attempt}/submit`, { answers })); setRun(null); onFinished(); scrollTo({ top: 0 }); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Could not submit'); }
+    setBusy(false);
+  }, [run, answers, onFinished]);
+
+  useEffect(() => {
+    if (!run) return;
+    const t = setInterval(() => setLeft(Math.max(0, Math.round((run.ends - Date.now()) / 1000))), 500);
+    return () => clearInterval(t);
+  }, [run]);
+  useEffect(() => { if (run && left === 0 && Date.now() >= run.ends) void submit(); }, [left, run, submit]);
+
+  async function start() {
+    setBusy(true); setErr('');
+    try {
+      const r = await post<{ attempt: number; duration_min: number; questions: { id: number; prompt: string; options: string[] }[] }>(`/api/lms/tests/${item.id}/start`, {});
+      setRun({ ...r, ends: Date.now() + r.duration_min * 60_000 }); setLeft(r.duration_min * 60); setAnswers({}); setAt(0); setReview(null);
+    } catch (x) { setErr(x instanceof Error ? x.message : 'Could not start'); }
+    setBusy(false);
+  }
+
+  if (review) {
+    const pct = review.total ? Math.round((review.score / review.total) * 100) : 0;
+    return (
+      <>
+        <div className="lscore glass">
+          <div className="lscore__ring" style={{ '--p': pct } as CSSProperties}><b>{pct}%</b></div>
+          <div>
+            <strong>{review.score} out of {review.total} correct</strong>
+            <span>{pct >= 80 ? 'Excellent. You are board-ready on this chapter.' : pct >= 50 ? 'Good base. Read the explanations below for the ones you missed.' : 'Go through the explanations below, revise the chapter notes, then try again.'}</span>
+          </div>
+          <button className="btn btn--glass btn--sm" onClick={start} disabled={busy}>Try again</button>
+        </div>
+        <ol className="qreview">{review.questions.map((x, n) => (
+          <li key={x.id} className={`panel glass ${x.chosen === x.answer ? 'is-right' : 'is-wrong'}`}>
+            <p className="qprompt"><b>Q{n + 1}.</b> {x.prompt}</p>
+            <ul>{x.options.map((o, k) => <li key={k} className={k === x.answer ? 'is-answer' : k === x.chosen ? 'is-chosen' : ''}>{String.fromCharCode(65 + k)}. {o}{k === x.answer ? ' ✓' : k === x.chosen ? ' ✗ your answer' : ''}</li>)}</ul>
+            {x.chosen === null && <p className="tiny muted">Not answered.</p>}
+            {x.explanation && <div className="qexp"><Md text={x.explanation} /></div>}
+          </li>
+        ))}</ol>
+      </>
+    );
+  }
+
+  if (!run) return (
+    <div className="panel glass ltest">
+      <div className="ltest__facts">
+        <div><b>{item.questions ?? 0}</b><span>questions</span></div>
+        <div><b>{item.duration_min}</b><span>minutes</span></div>
+        <div><b>+1</b><span>per correct answer, no negative marking</span></div>
+      </div>
+      {item.body && <Md text={item.body} />}
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      <button className="btn btn--lg" onClick={start} disabled={busy || !item.questions}>{busy ? 'Starting…' : item.attempts?.length ? 'Take the test again' : 'Start the test'}</button>
+      {!!item.attempts?.length && (
+        <div className="ltest__past"><h3>Your attempts</h3>
+          <ul>{item.attempts.map((a) => (
+            <li key={a.id}><span>{fmtDate(a.submitted_at.replace(' ', 'T') + 'Z', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><b>{a.score}/{a.total}</b>
+              <button className="btn btn--ghost btn--sm" onClick={() => api<LReview>(`/api/lms/attempts/${a.id}`).then(setReview).catch((e) => setErr(e.message))}>See answers</button></li>
+          ))}</ul>
+        </div>
+      )}
+    </div>
+  );
+
+  const qn = run.questions[at];
+  const answered = Object.keys(answers).length;
+  const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+  return (
+    <div className="lrun">
+      <div className="lrun__bar glass">
+        <span className={`ltimer ${left < 60 ? 'is-low' : ''}`} aria-live="off">⏱ {mm}:{ss}</span>
+        <span>{answered} of {run.questions.length} answered</span>
+        <button className="btn btn--sm" disabled={busy} onClick={() => (answered < run.questions.length ? confirm(`${run.questions.length - answered} questions are not answered. Submit anyway?`) : true) && submit()}>{busy ? 'Submitting…' : 'Submit test'}</button>
+      </div>
+      <div className="panel glass">
+        <p className="qprompt"><b>Q{at + 1}.</b> {qn.prompt}</p>
+        <div className="qopts" role="radiogroup" aria-label={`Question ${at + 1}`}>
+          {qn.options.map((o, k) => (
+            <label key={k} className={answers[qn.id] === k ? 'is-on' : ''}>
+              <input type="radio" name={`q${qn.id}`} checked={answers[qn.id] === k} onChange={() => setAnswers({ ...answers, [qn.id]: k })} />
+              <span className="qopts__k">{String.fromCharCode(65 + k)}</span><span>{o}</span>
+            </label>
+          ))}
+        </div>
+        <div className="actions" style={{ justifyContent: 'space-between' }}>
+          <button className="btn btn--glass btn--sm" disabled={at === 0} onClick={() => setAt(at - 1)}>← Previous</button>
+          {answers[qn.id] !== undefined && <button className="btn btn--ghost btn--sm" onClick={() => { const a = { ...answers }; delete a[qn.id]; setAnswers(a); }}>Clear answer</button>}
+          {at < run.questions.length - 1 ? <button className="btn btn--sm" onClick={() => setAt(at + 1)}>Next →</button> : <button className="btn btn--sm" disabled={busy} onClick={() => submit()}>Submit test</button>}
+        </div>
+      </div>
+      <nav className="qpal glass" aria-label="Jump to question">
+        {run.questions.map((x, n) => <button key={x.id} aria-current={n === at ? 'true' : undefined} className={answers[x.id] !== undefined ? 'is-done' : ''} onClick={() => setAt(n)}>{n + 1}</button>)}
+      </nav>
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+/* ---------- academy: course builder ---------- */
+type BItem = LOutline & { course_id: number; position: number; video_url: string | null; body: string | null; questions: number };
+type BCourse = LCourse & { published: boolean; sort: number; learners: number; items: BItem[] };
+type BOrder = { id: number; amount_paise: number; status: string; created_at: string; paid_at: string | null; pay_ref: string | null; name: string; email: string; title: string };
+type BQuestion = { prompt: string; options: string[]; answer: number; explanation: string };
+
+function CourseBuilder() {
+  const [data, setData] = useState<{ courses: BCourse[]; orders: BOrder[] } | null>(null);
+  const [tab, setTab] = useState<'courses' | 'orders'>('courses');
+  const [sel, setSel] = useState<number | 'new' | null>(null);
+  const [itemEdit, setItemEdit] = useState<BItem | 'new' | null>(null);
+  const [qsFor, setQsFor] = useState<BItem | null>(null);
+  const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
+  const load = useCallback(() => api<{ courses: BCourse[]; orders: BOrder[] }>('/api/lms/admin').then(setData).catch((e) => setErr(e.message)), []);
+  useEffect(() => void load(), [load]);
+  const done = (m: string) => { setMsg(m); setErr(''); void load(); };
+  const fail = (x: unknown) => { setErr(x instanceof Error ? x.message : 'Could not save'); setMsg(''); };
+
+  if (!data) return <p className="muted">{err || 'Loading…'}</p>;
+  const course = typeof sel === 'number' ? data.courses.find((c) => c.id === sel) : undefined;
+
+  async function saveCourse(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    try {
+      const r = await post<{ id: number }>('/api/lms/admin/courses', {
+        id: course?.id, slug: f.slug || undefined, kind: f.kind, title: f.title, tagline: f.tagline, description: f.description, grade: f.grade, subject: f.subject,
+        price: Number(f.price) || 0, mrp: Number(f.mrp) || 0, validity_days: Number(f.validity_days) || 0, cover_url: f.cover_url, published: f.published === 'on', sort: Number(f.sort) || 0,
+      });
+      setSel(r.id); done('Course saved.');
+    } catch (x) { fail(x); }
+  }
+  async function saveItem(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!course || !itemEdit) return;
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    try {
+      await post('/api/lms/admin/items', { id: itemEdit === 'new' ? undefined : itemEdit.id, course_id: course.id, kind: f.kind, title: f.title, video_url: f.video_url || '', body: f.body || '', duration_min: Number(f.duration_min) || 0, free_preview: f.free_preview === 'on' });
+      setItemEdit(null); done('Lesson saved.');
+    } catch (x) { fail(x); }
+  }
+  async function grantAccess(e: FormEvent<HTMLFormElement>, revoke: boolean) {
+    e.preventDefault();
+    if (!course) return;
+    const form = e.currentTarget.form || e.currentTarget;
+    const email = String(new FormData(form as HTMLFormElement).get('email') || '');
+    try { await post('/api/lms/admin/grant', { email, course_id: course.id, revoke }); (form as HTMLFormElement).reset(); done(revoke ? `Access removed for ${email}.` : `${email} can now open ${course.title}.`); }
+    catch (x) { fail(x); }
+  }
+
+  if (qsFor) return <QuestionEditor item={qsFor} onClose={() => { setQsFor(null); void load(); }} />;
+
+  const Head = (
+    <div className="pagehead">
+      <div><h1 className="display">Course builder</h1><p>Make online courses and test series. Students buy them on the site or you give access here.</p></div>
+      <div className="tabs glass" role="tablist">
+        <button role="tab" aria-selected={tab === 'courses'} onClick={() => setTab('courses')}>Courses ({data.courses.length})</button>
+        <button role="tab" aria-selected={tab === 'orders'} onClick={() => setTab('orders')}>Orders ({data.orders.filter((o) => o.status === 'paid').length} paid)</button>
+      </div>
+    </div>
+  );
+  const Flash = <>{msg && <p className="msg msg--ok">{msg}</p>}{err && <p className="msg msg--err" role="alert">{err}</p>}</>;
+
+  if (tab === 'orders') return (
+    <>{Head}{Flash}
+      {data.orders.length === 0 ? <Empty><p>No orders yet. They appear here when a student starts a payment.</p></Empty> : (
+        <div className="tablewrap glass"><table className="table">
+          <thead><tr><th>Date</th><th>Student</th><th>Course</th><th>Amount</th><th>Status</th><th>Payment ref</th></tr></thead>
+          <tbody>{data.orders.map((o) => (
+            <tr key={o.id}>
+              <td className="num">{fmtDate(o.created_at.replace(' ', 'T') + 'Z', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+              <td>{o.name}<small className="muted" style={{ display: 'block' }}>{o.email}</small></td>
+              <td>{o.title}</td><td className="num">{rupees(o.amount_paise)}</td>
+              <td>{o.status === 'paid' ? <span className="chip chip--ok">Paid</span> : <span className="chip">Not paid</span>}</td>
+              <td className="num">{o.pay_ref || '—'}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </>
+  );
+
+  if (sel === null) return (
+    <>{Head}{Flash}
+      <div className="actions" style={{ marginBottom: 14 }}><button className="btn" onClick={() => { setSel('new'); setMsg(''); }}>New course or test series</button></div>
+      {data.courses.length === 0 ? <Empty><p>No courses yet. Start with a free chapter test to bring students in, then a paid course.</p></Empty> : (
+        <div className="tablewrap glass"><table className="table">
+          <thead><tr><th>Course</th><th>Type</th><th>Price</th><th>Lessons</th><th>Learners</th><th>On site</th><th /></tr></thead>
+          <tbody>{data.courses.map((c) => (
+            <tr key={c.id}>
+              <td><strong>{c.title}</strong><small className="muted" style={{ display: 'block' }}>/learn/{c.slug}</small></td>
+              <td>{c.kind === 'tests' ? 'Test series' : 'Course'}</td>
+              <td className="num">{price(c)}</td><td className="num">{c.items.length}</td><td className="num">{c.learners}</td>
+              <td>{c.published ? <span className="chip chip--ok">Live</span> : <span className="chip chip--warn">Hidden</span>}</td>
+              <td><button className="btn btn--sm" onClick={() => { setSel(c.id); setMsg(''); setErr(''); }}>Open</button></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </>
+  );
+
+  const c = course;
+  return (
+    <>
+      <nav className="crumbs" aria-label="Where you are"><button onClick={() => { setSel(null); setItemEdit(null); }}>Course builder</button><span>›</span><span aria-current="page">{c ? c.title : 'New course'}</span></nav>
+      {Flash}
+      <form key={c?.id ?? 'new'} className="panel glass form" onSubmit={saveCourse}>
+        <div className="panel__head"><h2>{c ? 'Course details' : 'New course or test series'}</h2>{c?.published && <a className="btn btn--ghost btn--sm" href={`/learn/${c.slug}`} target="_blank" rel="noreferrer">See on site</a>}</div>
+        <div className="row">
+          <label className="field"><span>Type</span><select name="kind" defaultValue={c?.kind ?? 'course'}><option value="course">Course (videos, notes, tests)</option><option value="tests">Test series (tests only)</option></select></label>
+          <label className="field"><span>Title</span><input name="title" required minLength={3} maxLength={160} defaultValue={c?.title} placeholder="Class 10 Maths: full board course" /></label>
+        </div>
+        <label className="field"><span>One-line pitch</span><input name="tagline" maxLength={240} defaultValue={c?.tagline} placeholder="Every NCERT chapter, solved examples and 14 chapter tests" /></label>
+        <label className="field"><span>Full description (Markdown: ## heading, - list, **bold**)</span><textarea name="description" maxLength={5000} defaultValue={c?.description} style={{ minHeight: 140 }} /></label>
+        <div className="row">
+          <label className="field"><span>Class</span><input name="grade" maxLength={40} defaultValue={c?.grade} placeholder="Class 10" /></label>
+          <label className="field"><span>Subject</span><input name="subject" maxLength={60} defaultValue={c?.subject} placeholder="Mathematics" /></label>
+        </div>
+        <div className="row">
+          <label className="field"><span>Price (₹, 0 = free)</span><input name="price" type="number" min={0} step="1" defaultValue={c ? c.price_paise / 100 : 0} /></label>
+          <label className="field"><span>Cut price shown (₹, optional)</span><input name="mrp" type="number" min={0} step="1" defaultValue={c ? c.mrp_paise / 100 : 0} /></label>
+          <label className="field"><span>Access for (days, 0 = forever)</span><input name="validity_days" type="number" min={0} max={3650} defaultValue={c?.validity_days ?? 365} /></label>
+        </div>
+        <div className="row">
+          <label className="field"><span>Cover photo link (optional)</span><input name="cover_url" type="url" maxLength={500} defaultValue={c?.cover_url || ''} placeholder="https://…" /></label>
+          <label className="field"><span>Web address</span><input name="slug" maxLength={120} pattern="[a-z0-9-]*" defaultValue={c?.slug} placeholder="made from the title" /></label>
+          <label className="field"><span>Order on site</span><input name="sort" type="number" min={0} max={9999} defaultValue={c?.sort ?? 0} /></label>
+        </div>
+        <label className="check"><input name="published" type="checkbox" defaultChecked={c?.published ?? false} /> Show on site (students can see and buy it)</label>
+        <div className="actions">
+          <button className="btn">Save course</button>
+          {c && <button type="button" className="btn btn--danger" onClick={() => confirm(`Delete ${c.title} and all its lessons?`) && post(`/api/lms/admin/courses/${c.id}`, {}, 'DELETE').then(() => { setSel(null); done('Course deleted.'); }).catch(fail)}>Delete</button>}
+        </div>
+      </form>
+
+      {c && (
+        <section className="panel glass" style={{ marginTop: 16 }}>
+          <div className="panel__head"><h2>Lessons and tests ({c.items.length})</h2><button className="btn btn--sm" onClick={() => setItemEdit('new')}>Add lesson or test</button></div>
+          {itemEdit && (
+            <form key={itemEdit === 'new' ? 'new' : itemEdit.id} className="form bitem" onSubmit={saveItem}>
+              <div className="row">
+                <label className="field"><span>Type</span><select name="kind" defaultValue={itemEdit === 'new' ? (c.kind === 'tests' ? 'test' : 'video') : itemEdit.kind}><option value="video">Video lesson</option><option value="note">Notes / reading</option><option value="test">Timed test (MCQ)</option></select></label>
+                <label className="field"><span>Title</span><input name="title" required maxLength={200} defaultValue={itemEdit === 'new' ? '' : itemEdit.title} placeholder="Euclid's division lemma" /></label>
+              </div>
+              <div className="row">
+                <label className="field"><span>Video link (YouTube unlisted, Vimeo or .mp4)</span><input name="video_url" type="url" maxLength={500} defaultValue={itemEdit === 'new' ? '' : itemEdit.video_url || ''} placeholder="https://youtu.be/…" /></label>
+                <label className="field"><span>Test time (minutes)</span><input name="duration_min" type="number" min={0} max={600} defaultValue={itemEdit === 'new' ? 0 : itemEdit.duration_min} /></label>
+              </div>
+              <label className="field"><span>Notes under the video, or test instructions (Markdown)</span><textarea name="body" maxLength={200000} defaultValue={itemEdit === 'new' ? '' : itemEdit.body || ''} style={{ minHeight: 120 }} /></label>
+              <label className="check"><input name="free_preview" type="checkbox" defaultChecked={itemEdit !== 'new' && itemEdit.free_preview} /> Free preview (anyone signed in can open it)</label>
+              <div className="actions"><button className="btn btn--sm">Save lesson</button><button type="button" className="btn btn--ghost btn--sm" onClick={() => setItemEdit(null)}>Cancel</button></div>
+            </form>
+          )}
+          {c.items.length === 0 ? <p className="muted">No lessons yet.</p> : (
+            <ol className="blist">{c.items.map((x, n) => (
+              <li key={x.id}>
+                <span className="outline__n">{n + 1}</span>
+                <div><strong>{x.title}</strong><small><Icon d={KIND_ICON[x.kind]} />{KIND_LABEL[x.kind]}{x.kind === 'test' ? ` · ${plural(x.questions, 'question')} · ${x.duration_min} min` : ''}{x.free_preview ? ' · Free preview' : ''}</small></div>
+                <div className="actions">
+                  <button className="btn btn--ghost btn--sm" aria-label="Move up" disabled={n === 0} onClick={() => post(`/api/lms/admin/items/${x.id}/move`, { dir: -1 }).then(load)}>↑</button>
+                  <button className="btn btn--ghost btn--sm" aria-label="Move down" disabled={n === c.items.length - 1} onClick={() => post(`/api/lms/admin/items/${x.id}/move`, { dir: 1 }).then(load)}>↓</button>
+                  {x.kind === 'test' && <button className="btn btn--sm" onClick={() => setQsFor(x)}>Questions</button>}
+                  <button className="btn btn--glass btn--sm" onClick={() => setItemEdit(x)}>Edit</button>
+                  <button className="btn btn--danger btn--sm" onClick={() => confirm(`Delete "${x.title}"?`) && post(`/api/lms/admin/items/${x.id}`, {}, 'DELETE').then(() => done('Lesson deleted.')).catch(fail)}>Delete</button>
+                </div>
+              </li>
+            ))}</ol>
+          )}
+        </section>
+      )}
+
+      {c && (
+        <form className="panel glass form" style={{ marginTop: 16 }} onSubmit={(e) => grantAccess(e, false)}>
+          <h2>Give access by hand</h2>
+          <p className="tiny">For students who paid at the centre or by UPI. They need a portal account first. {c.learners} learner{c.learners === 1 ? '' : 's'} so far.</p>
+          <div className="row">
+            <label className="field"><span>Student's email</span><input name="email" type="email" required maxLength={120} placeholder="student@example.com" /></label>
+          </div>
+          <div className="actions"><button className="btn btn--sm">Give access</button><button type="button" className="btn btn--danger btn--sm" onClick={(e) => grantAccess(e as unknown as FormEvent<HTMLFormElement>, true)}>Remove access</button></div>
+        </form>
+      )}
+    </>
+  );
+}
+
+function QuestionEditor({ item, onClose }: { item: BItem; onClose: () => void }) {
+  const blank = (): BQuestion => ({ prompt: '', options: ['', '', '', ''], answer: 0, explanation: '' });
+  const [list, setList] = useState<BQuestion[] | null>(null);
+  const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
+  useEffect(() => { api<BQuestion[]>(`/api/lms/admin/items/${item.id}/questions`).then((l) => setList(l.length ? l : [blank()])).catch((e) => setErr(e.message)); }, [item.id]);
+  if (!list) return <p className="muted">{err || 'Loading…'}</p>;
+  const set = (n: number, patch: Partial<BQuestion>) => setList(list.map((x, k) => (k === n ? { ...x, ...patch } : x)));
+  async function save() {
+    try { const r = await post<{ saved: number }>(`/api/lms/admin/items/${item.id}/questions`, { questions: list!.map((x) => ({ ...x, options: x.options.map((o) => o.trim()).filter((o, k) => o || k < 2) })) }); setMsg(`${r.saved} questions saved.`); setErr(''); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Could not save'); setMsg(''); }
+  }
+  return (
+    <>
+      <nav className="crumbs" aria-label="Where you are"><button onClick={onClose}>Back to the course</button><span>›</span><span aria-current="page">{item.title}: questions</span></nav>
+      <div className="pagehead"><div><h1 className="display">{item.title}</h1><p>{list.length} questions · {item.duration_min} minutes · tick the correct option for each.</p></div><button className="btn" onClick={save}>Save all questions</button></div>
+      {msg && <p className="msg msg--ok">{msg}</p>}{err && <p className="msg msg--err" role="alert">{err}</p>}
+      {list.map((x, n) => (
+        <fieldset key={n} className="panel glass form qedit">
+          <legend>Question {n + 1}</legend>
+          <label className="field"><span>Question</span><textarea value={x.prompt} onChange={(e) => set(n, { prompt: e.target.value })} required style={{ minHeight: 70 }} /></label>
+          {x.options.map((o, k) => (
+            <div key={k} className="qedit__opt">
+              <input type="radio" name={`ans${n}`} checked={x.answer === k} onChange={() => set(n, { answer: k })} aria-label={`Option ${String.fromCharCode(65 + k)} is correct`} />
+              <span>{String.fromCharCode(65 + k)}</span>
+              <input className="input" value={o} onChange={(e) => set(n, { options: x.options.map((v, j) => (j === k ? e.target.value : v)) })} placeholder={`Option ${String.fromCharCode(65 + k)}`} />
+              {x.options.length > 2 && <button type="button" className="btn btn--ghost btn--sm" aria-label="Remove option" onClick={() => set(n, { options: x.options.filter((_, j) => j !== k), answer: x.answer >= k && x.answer > 0 ? x.answer - (x.answer === k ? 0 : 1) : x.answer })}>✕</button>}
+            </div>
+          ))}
+          {x.options.length < 6 && <button type="button" className="btn btn--ghost btn--sm" onClick={() => set(n, { options: [...x.options, ''] })}>+ Option</button>}
+          <label className="field"><span>Explanation shown after the test</span><textarea value={x.explanation} onChange={(e) => set(n, { explanation: e.target.value })} style={{ minHeight: 60 }} /></label>
+          <div className="actions">
+            <button type="button" className="btn btn--ghost btn--sm" disabled={n === 0} onClick={() => { const l = [...list]; [l[n - 1], l[n]] = [l[n], l[n - 1]]; setList(l); }}>Move up</button>
+            <button type="button" className="btn btn--danger btn--sm" onClick={() => setList(list.filter((_, k) => k !== n))}>Remove question</button>
+          </div>
+        </fieldset>
+      ))}
+      <div className="actions"><button className="btn btn--glass" onClick={() => setList([...list, blank()])}>+ Add question</button><button className="btn" onClick={save}>Save all questions</button></div>
     </>
   );
 }

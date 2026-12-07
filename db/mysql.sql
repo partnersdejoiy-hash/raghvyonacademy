@@ -154,3 +154,98 @@ CREATE TABLE IF NOT EXISTS resources (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_res_grade (grade, subject, book, chapter)
 ) DEFAULT CHARSET=utf8mb4;
+
+-- Online learning (LMS): courses and test series sold or given free on the site.
+CREATE TABLE IF NOT EXISTS lms_courses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(120) NOT NULL UNIQUE,
+  kind ENUM('course','tests') NOT NULL DEFAULT 'course',
+  title VARCHAR(160) NOT NULL,
+  tagline VARCHAR(240) NOT NULL DEFAULT '',
+  description TEXT NOT NULL,
+  grade VARCHAR(40) NOT NULL DEFAULT '',
+  subject VARCHAR(60) NOT NULL DEFAULT '',
+  price_paise INT NOT NULL DEFAULT 0,
+  mrp_paise INT NOT NULL DEFAULT 0,
+  validity_days INT NOT NULL DEFAULT 365,
+  cover_url VARCHAR(500),
+  published TINYINT NOT NULL DEFAULT 0,
+  sort INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS lms_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  course_id INT NOT NULL,
+  position INT NOT NULL DEFAULT 0,
+  kind ENUM('video','note','test') NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  video_url VARCHAR(500),
+  body MEDIUMTEXT,
+  duration_min INT NOT NULL DEFAULT 0,
+  free_preview TINYINT NOT NULL DEFAULT 0,
+  KEY idx_items_course (course_id, position),
+  FOREIGN KEY (course_id) REFERENCES lms_courses(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS lms_questions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  item_id INT NOT NULL,
+  position INT NOT NULL DEFAULT 0,
+  prompt TEXT NOT NULL,
+  options TEXT NOT NULL,
+  answer TINYINT NOT NULL,
+  explanation TEXT,
+  KEY idx_q_item (item_id, position),
+  FOREIGN KEY (item_id) REFERENCES lms_items(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS lms_access (
+  user_id INT NOT NULL,
+  course_id INT NOT NULL,
+  source ENUM('paid','granted','free') NOT NULL,
+  expires_at DATE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, course_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES lms_courses(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS lms_orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  course_id INT NOT NULL,
+  amount_paise INT NOT NULL,
+  status ENUM('created','paid') NOT NULL DEFAULT 'created',
+  pay_link_id VARCHAR(80),
+  pay_link_url VARCHAR(300),
+  pay_ref VARCHAR(80),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  paid_at DATETIME,
+  KEY idx_orders_link (pay_link_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES lms_courses(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS lms_progress (
+  user_id INT NOT NULL,
+  item_id INT NOT NULL,
+  done_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, item_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (item_id) REFERENCES lms_items(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS lms_attempts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  item_id INT NOT NULL,
+  answers TEXT,
+  score INT,
+  total INT NOT NULL,
+  started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  submitted_at DATETIME,
+  KEY idx_att_user (user_id, item_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (item_id) REFERENCES lms_items(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
