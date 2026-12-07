@@ -22,7 +22,7 @@ export const INITIAL_TEACHER_PROFILE: TeacherProfile = {
     'Spoken English & Communication Mastery',
     'Competitive Exam Foundation'
   ],
-  contactEmail: 'contact@raghvyonacademy.com',
+  contactEmail: 'contact@raghvyon.co.in',
   phone: '+91 8448736983',
   address: 'House no: J-393, Dakshinpuri, New Delhi-110062'
 };

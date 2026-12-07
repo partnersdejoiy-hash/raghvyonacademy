@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://raghvyonacademy.com/sitemap.xml
+Sitemap: https://www.raghvyon.co.in/sitemap.xml

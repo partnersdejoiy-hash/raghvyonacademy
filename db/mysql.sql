@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url TEXT,
   grade VARCHAR(40),
   password_hash VARCHAR(255),
+  must_reset TINYINT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;
 
@@ -107,4 +108,34 @@ CREATE TABLE IF NOT EXISTS role_permissions (
   role VARCHAR(20) PRIMARY KEY,
   perms TEXT NOT NULL,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS fee_invoices (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_user_id INT NOT NULL,
+  title VARCHAR(120) NOT NULL,
+  amount_paise BIGINT NOT NULL,
+  due_date DATE NOT NULL,
+  status ENUM('due','paid') NOT NULL DEFAULT 'due',
+  paid_at DATETIME,
+  note VARCHAR(300),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_fees_student (student_user_id),
+  FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS progress_notes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_user_id INT NOT NULL,
+  author_id INT,
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_notes_student (student_user_id, created_at),
+  FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  k VARCHAR(64) PRIMARY KEY,
+  v VARCHAR(255) NOT NULL
 ) DEFAULT CHARSET=utf8mb4;

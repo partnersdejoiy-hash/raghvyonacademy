@@ -35,7 +35,7 @@ export const CONTACT = {
   phone: INITIAL_TEACHER_PROFILE.phone,
   phoneHref: 'tel:+918448736983',
   whatsapp: 'https://wa.me/918448736983',
-  email: INITIAL_TEACHER_PROFILE.contactEmail,
+  email: 'contact@raghvyon.co.in',
   address: 'J-393, Dakshinpuri, New Delhi 110062',
 };
 

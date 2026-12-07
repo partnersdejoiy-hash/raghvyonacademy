@@ -14,16 +14,21 @@ export const PERMISSIONS = [
   { id: 'leave.approve', label: "Approve or reject a linked child's leave" },
   { id: 'leave.view', label: 'See approved and pending leaves of all students' },
   { id: 'desk.demos', label: 'See and update demo requests' },
-  { id: 'desk.people', label: 'Change roles and link parents to students' },
+  { id: 'desk.people', label: 'Create accounts, change roles and link parents to students' },
+  { id: 'desk.courses', label: 'Add, edit and hide academy courses' },
+  { id: 'desk.fees', label: 'Create fee invoices and mark them paid' },
+  { id: 'fees.view', label: 'See fees (own, or linked child)' },
+  { id: 'notes.view', label: 'See progress notes (own, or linked child)' },
+  { id: 'notes.write', label: 'Write progress notes for students' },
 ] as const;
 export type Perm = (typeof PERMISSIONS)[number]['id'];
 
-const TEACHER: Perm[] = ['classroom.view', 'classroom.manage', 'calendar.view', 'calendar.manage', 'tools.gmail', 'attendance.mark', 'leave.view'];
+const TEACHER: Perm[] = ['classroom.view', 'classroom.manage', 'calendar.view', 'calendar.manage', 'tools.gmail', 'attendance.mark', 'leave.view', 'notes.view', 'notes.write'];
 export const DEFAULTS: Record<Role, Perm[]> = {
-  student: ['classroom.view', 'calendar.view', 'academy.enroll', 'tools.gmail', 'attendance.view', 'leave.apply'],
-  parent: ['classroom.view', 'calendar.view', 'tools.gmail', 'attendance.view', 'leave.approve'],
+  student: ['classroom.view', 'calendar.view', 'academy.enroll', 'tools.gmail', 'attendance.view', 'leave.apply', 'fees.view', 'notes.view'],
+  parent: ['classroom.view', 'calendar.view', 'tools.gmail', 'attendance.view', 'leave.approve', 'fees.view', 'notes.view'],
   teacher: TEACHER,
-  admin: [...TEACHER, 'desk.demos', 'desk.people'],
+  admin: [...TEACHER, 'desk.demos', 'desk.people', 'desk.courses', 'desk.fees', 'fees.view'],
 };
 
 export async function permsFor(role: Role): Promise<Perm[]> {

@@ -1,7 +1,7 @@
 // Hostinger entry: one Node process serves the built site from dist/ and the API from api/[...path].ts on MySQL.
 import express from 'express';
 import path from 'node:path';
-import { GET as handle } from '../api/[...path].js';
+import { GET as handle, hashPassword } from '../api/[...path].js';
 import { q, d1 } from '../api/_lib.js';
 import schema from '../db/mysql.sql';
 import seed from '../db/seed.sql';
@@ -11,9 +11,16 @@ const TABLES = ['users', 'courses', 'enrollments', 'demo_bookings', 'google_toke
 async function prepareDb() {
   for (const stmt of schema.split(/;\s*$/m).map((s) => s.trim()).filter((s) => s && !/^--[^\n]*$/.test(s))) await q(stmt);
 
-  const [{ n }] = await q<{ n: number }>('SELECT COUNT(*) AS n FROM users');
-  if (n === 0 && process.env.CF_API_TOKEN && process.env.CF_D1_DATABASE_ID) {
-    // One-time copy from Cloudflare D1. Runs only while MySQL has no users, so a restart never duplicates rows.
+  // Columns added after the first deploy (CREATE TABLE IF NOT EXISTS does not add them to an existing table).
+  await q('ALTER TABLE users ADD COLUMN must_reset TINYINT NOT NULL DEFAULT 0').catch((e) => { if (e.errno !== 1060) throw e; });
+
+  const [done] = await q('SELECT v FROM app_meta WHERE k=?', ['d1_imported']);
+  if (!done) {
+    // Until the old D1 data is in, new rows start at id 100000 so imported ids (1, 2, 3…) never collide with them.
+    for (const t of ['users', 'demo_bookings', 'enrollments', 'attendance', 'leaves', 'fee_invoices', 'progress_notes']) await q(`ALTER TABLE ${t} AUTO_INCREMENT=100000`);
+  }
+  if (!done && process.env.CF_API_TOKEN && process.env.CF_D1_DATABASE_ID) {
+    // One-time copy from Cloudflare D1, recorded in app_meta so a restart never runs it again.
     for (const t of TABLES) {
       const rows = await d1(`SELECT * FROM ${t}`).catch((e) => (console.warn(`import ${t}: ${e.message}`), []));
       const known = new Set((await q<{ Field: string }>(`SHOW COLUMNS FROM ${t}`)).map((c) => c.Field));
@@ -23,6 +30,15 @@ async function prepareDb() {
       }
       console.log(`import ${t}: ${rows.length} rows`);
     }
+    await q('INSERT INTO app_meta (k,v) VALUES (?,NOW())', ['d1_imported']);
+  }
+
+  // First super admin: created once with a temporary password that must be changed at first sign-in.
+  const first = (process.env.ADMIN_EMAIL || '').split(',')[0]?.trim().toLowerCase();
+  const temp = process.env.INITIAL_ADMIN_PASSWORD;
+  if (first && temp) {
+    const [u] = await q<{ id: number }>('SELECT id FROM users WHERE email=?', [first]);
+    if (!u) await q("INSERT INTO users (email,name,role,password_hash,must_reset) VALUES (?,?,'admin',?,1)", [first, process.env.INITIAL_ADMIN_NAME || first.split('@')[0], hashPassword(temp)]);
   }
   // Course catalogue on a fresh database (no-op when rows exist).
   await q(seed.replace(/INSERT OR IGNORE/g, 'INSERT IGNORE').trim().replace(/;$/, ''));

@@ -17,7 +17,7 @@ async function allowed(req: Request, perm: Perm) {
 }
 
 /* ---------------- passwords (scrypt, no extra dependency) ---------------- */
-const hashPassword = (pw: string) => {
+export const hashPassword = (pw: string) => {
   const salt = crypto.randomBytes(16).toString('base64url');
   return `scrypt$${salt}$${crypto.scryptSync(pw, salt, 64).toString('base64url')}`;
 };
@@ -156,6 +156,17 @@ on('POST', '/auth/login', async ({ req }) => {
   if (!checkPassword(parsed.data.password, row.password_hash)) throw new HttpError(401, 'Wrong password.');
   const { password_hash: _ph, ...user } = row;
   return json({ user }, 200, { 'set-cookie': sessionCookie(user.id) });
+});
+
+on('POST', '/auth/password', async ({ req }) => {
+  const user = await requireUser(req);
+  const parsed = z.object({ current: z.string().max(200).optional(), next: Password }).safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message || 'Please check the form');
+  const [row] = await q<{ password_hash: string | null }>('SELECT password_hash FROM users WHERE id=?', [user.id]);
+  if (row?.password_hash && !checkPassword(parsed.data.current || '', row.password_hash)) throw new HttpError(401, 'Your current password is wrong.');
+  if (parsed.data.current && parsed.data.current === parsed.data.next) throw new HttpError(400, 'Pick a password different from the temporary one.');
+  await q('UPDATE users SET password_hash=?, must_reset=0 WHERE id=?', [hashPassword(parsed.data.next), user.id]);
+  return json({ ok: true });
 });
 
 on('POST', '/auth/logout', async () => json({ ok: true }, 200, { 'set-cookie': clearSessionCookie() }));
@@ -546,4 +557,132 @@ on('DELETE', '/admin/link', async ({ req }) => {
   const { parent_id, student_id } = await readJson<{ parent_id: number; student_id: number }>(req);
   await q('DELETE FROM parent_links WHERE parent_user_id=? AND student_user_id=?', [parent_id, student_id]);
   return json({ ok: true });
+});
+
+
+/* ---------------- accounts created by the academy ---------------- */
+
+const tempPassword = () => crypto.randomBytes(9).toString('base64url').replace(/[-_]/g, 'x') + '9a';
+
+on('POST', '/admin/accounts', async ({ req }) => {
+  const { user: me } = await allowed(req, 'desk.people');
+  const parsed = z.object({ name: text(80).min(2, 'Add a name'), email: Email, role: z.enum(['student', 'parent', 'teacher', 'admin']), grade: text(40).optional() }).safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message || 'Please check the form');
+  const { name, email, role, grade } = parsed.data;
+  if (role === 'admin' && !isSuperAdmin(me)) throw new HttpError(403, 'Only the super admin can create admins');
+  const [existing] = await q<{ id: number }>('SELECT id FROM users WHERE email=?', [email]);
+  if (existing) throw new HttpError(409, 'An account with this email already exists. Change its role under People.');
+  const password = tempPassword();
+  await q('INSERT INTO users (email,name,role,grade,password_hash,must_reset) VALUES (?,?,?,?,?,1)', [email, name, role, grade || null, hashPassword(password)]);
+  return json({ ok: true, email, password }, 201);
+});
+
+on('POST', '/admin/accounts/:id/reset', async ({ req, params }) => {
+  const { user: me } = await allowed(req, 'desk.people');
+  const [target] = await q<{ id: number; email: string; role: Role }>('SELECT id,email,role FROM users WHERE id=?', [Number(params.id)]);
+  if (!target) throw new HttpError(404, 'No such person');
+  if ((target.role === 'admin' || isAdminEmail(target.email)) && !isSuperAdmin(me)) throw new HttpError(403, 'Only the super admin can reset an admin');
+  const password = tempPassword();
+  await q('UPDATE users SET password_hash=?, must_reset=1 WHERE id=?', [hashPassword(password), target.id]);
+  return json({ ok: true, email: target.email, password });
+});
+
+/* ---------------- courses (desk) ---------------- */
+
+on('GET', '/admin/courses', async ({ req }) => {
+  await allowed(req, 'desk.courses');
+  const rows = await q<CourseRow & { active: number; sort: number }>('SELECT * FROM courses ORDER BY sort,id');
+  return json(rows.map((r) => ({ ...r, highlights: JSON.parse(r.highlights), syllabus: JSON.parse(r.syllabus) })));
+});
+
+const Lines = z.array(z.string().trim().min(1).max(200)).max(20);
+on('POST', '/admin/courses', async ({ req }) => {
+  await allowed(req, 'desk.courses');
+  const parsed = z.object({
+    id: z.number().int().positive().optional(),
+    title: text(160).min(3, 'Add a title'), subject: text(60).min(2, 'Add a subject'), description: text(600).min(10, 'Add a description'),
+    grade_level: text(60).min(2), duration: text(60).min(1), fee: text(100).min(1),
+    highlights: Lines, syllabus: Lines, active: z.boolean(), sort: z.number().int().min(0).max(999),
+  }).safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message || 'Please check the form');
+  const c = parsed.data;
+  const cols = [c.title, c.subject, c.description, c.grade_level, c.duration, c.fee, JSON.stringify(c.highlights), JSON.stringify(c.syllabus), c.active ? 1 : 0, c.sort];
+  if (c.id) await q('UPDATE courses SET title=?,subject=?,description=?,grade_level=?,duration=?,fee=?,highlights=?,syllabus=?,active=?,sort=? WHERE id=?', [...cols, c.id]);
+  else {
+    const slug = `${c.subject}-${crypto.randomBytes(2).toString('hex')}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    await q('INSERT INTO courses (title,subject,description,grade_level,duration,fee,highlights,syllabus,active,sort,slug) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [...cols, slug]);
+  }
+  return json({ ok: true });
+});
+
+/* ---------------- fees ---------------- */
+
+type Invoice = { id: number; student_user_id: number; student_name: string; title: string; amount_paise: number; due_date: string; status: 'due' | 'paid'; paid_at: string | null; note: string | null; created_at: string };
+const INVOICE_SQL = 'SELECT f.*, u.name AS student_name FROM fee_invoices f JOIN users u ON u.id=f.student_user_id';
+
+/** Students see their own, parents their linked children, the fee desk everyone. */
+async function visibleStudents(user: User, perms: Perm[], deskPerm: Perm): Promise<number[] | 'all'> {
+  if (perms.includes(deskPerm) || user.role === 'teacher' || user.role === 'admin') return 'all';
+  if (user.role === 'parent') return (await q<{ id: number }>('SELECT student_user_id AS id FROM parent_links WHERE parent_user_id=?', [user.id])).map((r) => r.id);
+  return [user.id];
+}
+
+on('GET', '/fees', async ({ req }) => {
+  const { user, perms } = await allowed(req, 'fees.view');
+  const ids = await visibleStudents(user, perms, 'desk.fees');
+  if (ids !== 'all' && ids.length === 0) return json([]);
+  const rows = ids === 'all'
+    ? await q<Invoice>(`${INVOICE_SQL} ORDER BY f.status='due' DESC, f.due_date DESC LIMIT 500`)
+    : await q<Invoice>(`${INVOICE_SQL} WHERE f.student_user_id IN (${ids.map(() => '?').join(',')}) ORDER BY f.status='due' DESC, f.due_date DESC`, ids);
+  return json(rows);
+});
+
+on('POST', '/admin/fees', async ({ req }) => {
+  await allowed(req, 'desk.fees');
+  const parsed = z.object({
+    student_user_id: z.number().int().positive(), title: text(120).min(2, 'Add what the fee is for'),
+    amount: z.number().positive('Add an amount').max(10_000_000), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a due date'), note: text(300).optional(),
+  }).safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message || 'Please check the form');
+  const f = parsed.data;
+  const [s] = await q<{ id: number }>("SELECT id FROM users WHERE id=? AND role='student'", [f.student_user_id]);
+  if (!s) throw new HttpError(400, 'Pick a student');
+  await q('INSERT INTO fee_invoices (student_user_id,title,amount_paise,due_date,note) VALUES (?,?,?,?,?)', [f.student_user_id, f.title, Math.round(f.amount * 100), f.due_date, f.note || null]);
+  return json({ ok: true }, 201);
+});
+
+on('PATCH', '/admin/fees/:id', async ({ req, params }) => {
+  await allowed(req, 'desk.fees');
+  const { status } = await readJson<{ status: string }>(req);
+  if (status === 'paid') await q('UPDATE fee_invoices SET status=\'paid\', paid_at=NOW() WHERE id=?', [Number(params.id)]);
+  else if (status === 'due') await q('UPDATE fee_invoices SET status=\'due\', paid_at=NULL WHERE id=?', [Number(params.id)]);
+  else if (status === 'delete') await q('DELETE FROM fee_invoices WHERE id=? AND status=\'due\'', [Number(params.id)]);
+  else throw new HttpError(400, 'Unknown change');
+  return json({ ok: true });
+});
+
+/* ---------------- progress notes ---------------- */
+
+on('GET', '/notes', async ({ req, url }) => {
+  const { user, perms } = await allowed(req, 'notes.view');
+  const ids = await visibleStudents(user, perms, 'notes.write');
+  const want = Number(url.searchParams.get('student')) || null;
+  if (want && ids !== 'all' && !ids.includes(want)) throw new HttpError(403, 'You cannot see this student');
+  const list = want ? [want] : ids;
+  if (list !== 'all' && list.length === 0) return json([]);
+  const base = 'SELECT n.id,n.student_user_id,n.body,n.created_at,s.name AS student_name,a.name AS author_name FROM progress_notes n JOIN users s ON s.id=n.student_user_id LEFT JOIN users a ON a.id=n.author_id';
+  const rows = list === 'all'
+    ? await q(`${base} ORDER BY n.created_at DESC LIMIT 300`)
+    : await q(`${base} WHERE n.student_user_id IN (${list.map(() => '?').join(',')}) ORDER BY n.created_at DESC LIMIT 300`, list);
+  return json(rows);
+});
+
+on('POST', '/notes', async ({ req }) => {
+  const { user } = await allowed(req, 'notes.write');
+  const parsed = z.object({ student_user_id: z.number().int().positive(), body: text(2000).min(3, 'Write the note') }).safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message || 'Please check the form');
+  const [s] = await q<{ id: number }>("SELECT id FROM users WHERE id=? AND role='student'", [parsed.data.student_user_id]);
+  if (!s) throw new HttpError(400, 'Pick a student');
+  await q('INSERT INTO progress_notes (student_user_id,author_id,body) VALUES (?,?,?)', [s.id, user.id, parsed.data.body]);
+  return json({ ok: true }, 201);
 });

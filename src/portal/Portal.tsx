@@ -6,9 +6,9 @@ import { Mark, Wordmark } from '../ui/Mark';
 
 /* ---------- types & api ---------- */
 type Role = 'student' | 'parent' | 'teacher' | 'admin';
-type User = { id: number; email: string; name: string; role: Role; avatar_url: string | null };
+type User = { id: number; email: string; name: string; role: Role; avatar_url: string | null; must_reset?: number };
 type Child = { id: number; name: string; email: string; avatar_url: string | null; connected: boolean };
-type Perm = 'classroom.view' | 'classroom.manage' | 'calendar.view' | 'calendar.manage' | 'academy.enroll' | 'tools.gmail' | 'attendance.view' | 'attendance.mark' | 'leave.apply' | 'leave.approve' | 'leave.view' | 'desk.demos' | 'desk.people';
+type Perm = 'classroom.view' | 'classroom.manage' | 'calendar.view' | 'calendar.manage' | 'academy.enroll' | 'tools.gmail' | 'attendance.view' | 'attendance.mark' | 'leave.apply' | 'leave.approve' | 'leave.view' | 'desk.demos' | 'desk.people' | 'desk.courses' | 'desk.fees' | 'fees.view' | 'notes.view' | 'notes.write';
 type AttStatus = 'present' | 'absent' | 'late' | 'leave';
 type Leave = { id: number; student_user_id: number; student_name: string; student_email: string; start_date: string; end_date: string; reason: string; course_name: string | null; status: 'pending' | 'approved' | 'rejected' | 'cancelled'; parent_note: string | null; decided_by_name: string | null; decided_at: string | null; created_at: string };
 type Me = { user: User; parents: { id: number; name: string; email: string }[]; perms: Perm[]; superAdmin: boolean; courseIds: number[]; classroom: { connected: boolean; as: 'student' | 'teacher' }; children: Child[] };
@@ -53,6 +53,9 @@ const I = {
   cal: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   leave: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4',
+  rupee: 'M6 3h12M6 8h12M14 21 6 13h3a5 5 0 0 0 0-10',
+  note: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  user: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
   lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0V7a5 5 0 0 1 10 0v4',
 };
 
@@ -403,7 +406,7 @@ function TeacherActions({ course, onDone }: { course: GCourse; onDone: (msg: str
 
 /* ---------- admin ---------- */
 function AdminDesk({ me }: { me: Me }) {
-  const [tab, setTab] = useState<'demos' | 'people' | 'links'>(can(me, 'desk.demos') ? 'demos' : 'people');
+  const [tab, setTab] = useState<'demos' | 'people' | 'links' | 'courses'>(can(me, 'desk.demos') ? 'demos' : 'people');
   const [data, setData] = useState<{ demos: Demo[]; people: Person[]; links: Link[] } | null>(null);
   const [err, setErr] = useState('');
   const load = useCallback(() => api<{ demos: Demo[]; people: Person[]; links: Link[] }>('/api/admin').then(setData).catch((e) => setErr(e.message)), []);
@@ -426,6 +429,7 @@ function AdminDesk({ me }: { me: Me }) {
           {can(me, 'desk.demos') && <button role="tab" aria-selected={tab === 'demos'} onClick={() => setTab('demos')}>Demos ({data.demos.length})</button>}
           {can(me, 'desk.people') && <button role="tab" aria-selected={tab === 'people'} onClick={() => setTab('people')}>People ({data.people.length})</button>}
           {can(me, 'desk.people') && <button role="tab" aria-selected={tab === 'links'} onClick={() => setTab('links')}>Parent links ({data.links.length})</button>}
+          {can(me, 'desk.courses') && <button role="tab" aria-selected={tab === 'courses'} onClick={() => setTab('courses')}>Courses</button>}
         </div>
       </div>
       {tab === 'demos' && (data.demos.length === 0 ? <Empty><p>No demo requests yet. They appear here the moment a parent sends the form.</p></Empty> : (
@@ -433,7 +437,7 @@ function AdminDesk({ me }: { me: Me }) {
           <thead><tr><th>Received</th><th>Parent</th><th>Student</th><th>Subject</th><th>Contact</th><th>When</th><th>Note</th><th>Status</th></tr></thead>
           <tbody>{data.demos.map((d) => (
             <tr key={d.id}>
-              <td className="num">{new Date(d.created_at + 'Z').toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+              <td className="num">{new Date(d.created_at.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</td>
               <td>{d.parent_name}</td>
               <td>{d.student_name}{d.student_grade && <small className="muted"> · {d.student_grade}</small>}</td>
               <td>{d.subject || '—'}</td>
@@ -448,16 +452,19 @@ function AdminDesk({ me }: { me: Me }) {
           ))}</tbody>
         </table></div>
       ))}
+      {tab === 'courses' && <CourseEditor />}
+      {tab === 'people' && <NewAccount me={me} onDone={load} />}
       {tab === 'people' && (
         <div className="tablewrap glass"><table className="table">
-          <thead><tr><th>Person</th><th>Role</th><th>Classroom</th><th>Academy courses</th><th>Joined</th></tr></thead>
+          <thead><tr><th>Person</th><th>Role</th><th>Classroom</th><th>Academy courses</th><th>Joined</th><th>Password</th></tr></thead>
           <tbody>{data.people.map((p) => (
             <tr key={p.id}>
               <td><div className="person"><Ava src={p.avatar_url} name={p.name} size={28} /><div>{p.name}<small>{p.email}</small></div></div></td>
               <td><select value={p.role} onChange={(e) => patch('role', p.id, e.target.value)} aria-label={`Role for ${p.name}`}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></td>
               <td>{p.connected ? <span className="chip chip--ok">Connected</span> : <span className="chip">Not yet</span>}</td>
               <td className="note">{p.courses || '—'}</td>
-              <td className="num">{new Date(p.created_at + 'Z').toLocaleDateString('en-IN', { dateStyle: 'medium' })}</td>
+              <td className="num">{new Date(p.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('en-IN', { dateStyle: 'medium' })}</td>
+              <td><ResetPassword person={p} /></td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -884,8 +891,12 @@ const navFor = (me: Me): NavItem[] => {
   else if (can(me, 'attendance.view')) items.push({ id: 'attendance', label: 'Attendance', icon: I.check });
   if (can(me, 'leave.apply') || can(me, 'leave.approve') || can(me, 'leave.view')) items.push({ id: 'leave', label: 'Leave', icon: I.leave });
   if (can(me, 'desk.demos') || can(me, 'desk.people')) items.unshift({ id: 'desk', label: 'Academy desk', icon: I.inbox });
+  if (can(me, 'notes.write')) items.push({ id: 'notes', label: 'Progress notes', icon: I.note });
+  else if (can(me, 'notes.view')) items.push({ id: 'notes', label: 'Progress', icon: I.note });
+  if (can(me, 'desk.fees') || can(me, 'fees.view')) items.push({ id: 'fees', label: 'Fees', icon: I.rupee });
   if (me.user.role === 'admin') items.push({ id: 'perms', label: 'Permissions', icon: I.lock });
   if (items.length === 0) items.push({ id: 'home', label: 'Home', icon: I.home });
+  items.push({ id: 'account', label: 'My account', icon: I.user });
   return items;
 };
 
@@ -906,6 +917,7 @@ export default function Portal() {
   if (me === undefined) return <div className="main"><p className="muted">Loading…</p></div>;
   if (me === null) return <SignIn onDone={load} />;
   const role = me.user.role;
+  if (me.user.must_reset) return <ForceReset me={me} onDone={load} onSignOut={signOut} />;
   return (
     <Shell me={me} items={items} view={view} setView={setView} onSignOut={signOut}>
       {view === 'home' && role === 'parent' && <ParentHome me={me} />}
@@ -917,6 +929,270 @@ export default function Portal() {
       {view === 'leave' && <Leaves me={me} />}
       {view === 'desk' && <AdminDesk me={me} />}
       {view === 'perms' && <Permissions me={me} />}
+      {view === 'fees' && <Fees me={me} />}
+      {view === 'notes' && <Notes me={me} />}
+      {view === 'account' && <Account me={me} />}
     </Shell>
+  );
+}
+
+
+/* ---------- passwords ---------- */
+function PasswordForm({ needsCurrent, onDone, submitLabel }: { needsCurrent: boolean; onDone: () => void; submitLabel: string }) {
+  const [err, setErr] = useState('');
+  const [ok, setOk] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const d = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    setErr(''); setOk('');
+    if (d.next !== d.again) return setErr('The two new passwords do not match.');
+    setBusy(true);
+    try { await post('/api/auth/password', { current: d.current || undefined, next: d.next }); form.reset(); setOk('Password changed.'); onDone(); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Could not change the password'); }
+    setBusy(false);
+  }
+  return (
+    <form className="panel glass form" onSubmit={submit}>
+      {needsCurrent && <label className="field"><span>Current or temporary password</span><input name="current" type="password" required autoComplete="current-password" /></label>}
+      <label className="field"><span>New password</span><input name="next" type="password" required minLength={8} maxLength={200} autoComplete="new-password" placeholder="At least 8 characters" /></label>
+      <label className="field"><span>New password again</span><input name="again" type="password" required minLength={8} maxLength={200} autoComplete="new-password" /></label>
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      {ok && <p className="msg msg--ok" role="status">{ok}</p>}
+      <button className="btn" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
+    </form>
+  );
+}
+
+function ForceReset({ me, onDone, onSignOut }: { me: Me; onDone: () => void; onSignOut: () => void }) {
+  return (
+    <div className="signin">
+      <div className="signin__copy">
+        <Wordmark />
+        <h1 className="display">Set your own password</h1>
+        <p className="lead">Welcome, {me.user.name}. You signed in with a temporary password for {me.user.email}. Choose your own before you continue.</p>
+        <PasswordForm needsCurrent onDone={onDone} submitLabel="Save and continue" />
+        <button className="btn btn--ghost btn--sm" style={{ marginTop: 12 }} onClick={onSignOut}>Sign out</button>
+      </div>
+    </div>
+  );
+}
+
+function Account({ me }: { me: Me }) {
+  return (
+    <>
+      <div className="pagehead"><div><h1 className="display">My account</h1><p>{me.user.name} · {me.user.email} · {ROLE_LABEL[me.user.role]}{me.superAdmin ? ' (super admin)' : ''}</p></div></div>
+      <div className="split">
+        <div><h2 style={{ marginBottom: 12 }}>Change password</h2><PasswordForm needsCurrent onDone={() => {}} submitLabel="Change password" /></div>
+        <div className="panel glass"><h2>Google sign-in</h2><p className="muted">If you signed up with Google, you can also set a password here to sign in with email. Leave the current password empty in that case.</p></div>
+      </div>
+    </>
+  );
+}
+
+/* ---------- accounts made by the academy ---------- */
+const Temp = ({ email, password }: { email: string; password: string }) => (
+  <p className="msg msg--ok" role="status">Account ready. Share these once: <strong>{email}</strong> · temporary password <code>{password}</code>. They will be asked to set their own at first sign-in.</p>
+);
+
+function NewAccount({ me, onDone }: { me: Me; onDone: () => void }) {
+  const [res, setRes] = useState<{ email: string; password: string } | null>(null);
+  const [err, setErr] = useState('');
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setErr(''); setRes(null);
+    try { setRes(await post<{ email: string; password: string }>('/api/admin/accounts', Object.fromEntries(new FormData(form)))); form.reset(); onDone(); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Could not create the account'); }
+  }
+  return (
+    <form className="panel glass form" onSubmit={submit} style={{ marginBottom: 16 }}>
+      <div className="panel__head"><h2>Create an account</h2></div>
+      <p className="tiny">For students, parents or teachers who do not use Google. A temporary password is made for you to share.</p>
+      <div className="row">
+        <label className="field"><span>Name</span><input name="name" required minLength={2} maxLength={80} /></label>
+        <label className="field"><span>Email</span><input name="email" type="email" required maxLength={120} /></label>
+      </div>
+      <div className="row">
+        <label className="field"><span>Role</span><select name="role" defaultValue="student">{(Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== 'admin' || me.superAdmin).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
+        <label className="field"><span>Grade (students)</span><input name="grade" maxLength={40} placeholder="Grade 7" /></label>
+      </div>
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      {res && <Temp {...res} />}
+      <button className="btn">Create account</button>
+    </form>
+  );
+}
+
+function ResetPassword({ person }: { person: Person }) {
+  const [res, setRes] = useState<{ email: string; password: string } | null>(null);
+  const [err, setErr] = useState('');
+  if (res) return <small>Temp: <code>{res.password}</code></small>;
+  return (
+    <>
+      <button className="btn btn--ghost btn--sm" onClick={() => { if (confirm(`Give ${person.name} a new temporary password? Their current password stops working.`)) post<{ email: string; password: string }>(`/api/admin/accounts/${person.id}/reset`, {}).then(setRes).catch((e) => setErr(e.message)); }}>Reset</button>
+      {err && <small className="msg--err">{err}</small>}
+    </>
+  );
+}
+
+/* ---------- courses editor ---------- */
+type EditCourse = Course & { active: number; sort: number };
+function CourseEditor() {
+  const [list, setList] = useState<EditCourse[] | null>(null);
+  const [edit, setEdit] = useState<EditCourse | 'new' | null>(null);
+  const [err, setErr] = useState('');
+  const load = useCallback(() => api<EditCourse[]>('/api/admin/courses').then(setList).catch((e) => setErr(e.message)), []);
+  useEffect(() => void load(), [load]);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const lines = (v: string) => v.split('\n').map((x) => x.trim()).filter(Boolean);
+    try {
+      await post('/api/admin/courses', {
+        id: edit && edit !== 'new' ? edit.id : undefined, title: d.title, subject: d.subject, description: d.description, grade_level: d.grade_level,
+        duration: d.duration, fee: d.fee, highlights: lines(d.highlights), syllabus: lines(d.syllabus), active: d.active === 'on', sort: Number(d.sort) || 0,
+      });
+      setEdit(null); setErr(''); load();
+    } catch (x) { setErr(x instanceof Error ? x.message : 'Could not save'); }
+  }
+  if (!list) return <p className="muted">{err || 'Loading…'}</p>;
+  const c = edit && edit !== 'new' ? edit : null;
+  return (
+    <div className="split">
+      <div className="panel glass">
+        <div className="panel__head"><h2>Courses on the website</h2><button className="btn btn--sm" onClick={() => setEdit('new')}>Add course</button></div>
+        <ul className="work">{list.map((x) => (
+          <li key={x.id}><div><strong>{x.subject}</strong><small>{x.grade_level} · {x.active ? 'shown' : 'hidden'}</small></div><button className="btn btn--ghost btn--sm" onClick={() => setEdit(x)}>Edit</button></li>
+        ))}</ul>
+      </div>
+      {edit && (
+        <form key={c?.id || 'new'} className="panel glass form" onSubmit={submit}>
+          <h2>{c ? `Edit ${c.subject}` : 'New course'}</h2>
+          <div className="row">
+            <label className="field"><span>Subject</span><input name="subject" required defaultValue={c?.subject} placeholder="Mathematics" /></label>
+            <label className="field"><span>Classes</span><input name="grade_level" required defaultValue={c?.grade_level} placeholder="Grade 6 to Grade 10" /></label>
+          </div>
+          <label className="field"><span>Title</span><input name="title" required defaultValue={c?.title} /></label>
+          <label className="field"><span>Description</span><textarea name="description" required defaultValue={c?.description} /></label>
+          <div className="row">
+            <label className="field"><span>Duration</span><input name="duration" required defaultValue={c?.duration || 'Flexible'} /></label>
+            <label className="field"><span>Fee text</span><input name="fee" required defaultValue={c?.fee || 'On consultation'} /></label>
+          </div>
+          <label className="field"><span>Highlights, one per line</span><textarea name="highlights" defaultValue={c?.highlights.join('\n')} /></label>
+          <label className="field"><span>Syllabus, one per line</span><textarea name="syllabus" defaultValue={c?.syllabus.join('\n')} /></label>
+          <div className="row">
+            <label className="field"><span>Order</span><input name="sort" type="number" min={0} max={999} defaultValue={c?.sort ?? list.length + 1} /></label>
+            <label className="field"><span>Show on website</span><input name="active" type="checkbox" defaultChecked={c ? !!c.active : true} /></label>
+          </div>
+          {err && <p className="msg msg--err" role="alert">{err}</p>}
+          <div className="row"><button className="btn">Save course</button><button type="button" className="btn btn--ghost" onClick={() => setEdit(null)}>Cancel</button></div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/* ---------- fees ---------- */
+type Invoice = { id: number; student_user_id: number; student_name: string; title: string; amount_paise: number; due_date: string; status: 'due' | 'paid'; paid_at: string | null; note: string | null };
+const rupees = (p: number) => `₹${(p / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+function Fees({ me }: { me: Me }) {
+  const desk = can(me, 'desk.fees');
+  const [list, setList] = useState<Invoice[] | null>(null);
+  const [students, setStudents] = useState<Person[]>([]);
+  const [err, setErr] = useState('');
+  const load = useCallback(() => api<Invoice[]>('/api/fees').then(setList).catch((e) => setErr(e.message)), []);
+  useEffect(() => {
+    void load();
+    if (desk) api<{ people: Person[] }>('/api/admin').then((d) => setStudents(d.people.filter((p) => p.role === 'student'))).catch(() => {});
+  }, [load, desk]);
+  const change = (id: number, status: string) => post(`/api/admin/fees/${id}`, { status }, 'PATCH').then(load).catch((e) => setErr(e.message));
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const d = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    try { await post('/api/admin/fees', { student_user_id: Number(d.student), title: d.title, amount: Number(d.amount), due_date: d.due_date, note: d.note || undefined }); form.reset(); setErr(''); load(); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Could not create'); }
+  }
+  if (!list) return <p className="muted">{err || 'Loading…'}</p>;
+  const due = list.filter((f) => f.status === 'due').reduce((a, f) => a + f.amount_paise, 0);
+  return (
+    <>
+      <div className="pagehead"><div><h1 className="display">Fees</h1><p>{due ? `${rupees(due)} due${desk ? ' across all students' : ''}.` : 'Nothing due right now.'}</p></div></div>
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      {desk && (
+        <form className="panel glass form" onSubmit={create} style={{ marginBottom: 16 }}>
+          <h2>New fee invoice</h2>
+          <div className="row">
+            <label className="field"><span>Student</span><select name="student" required defaultValue=""><option value="">Choose a student</option>{students.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.email}</option>)}</select></label>
+            <label className="field"><span>For</span><input name="title" required maxLength={120} placeholder="Maths, January 2027" /></label>
+          </div>
+          <div className="row">
+            <label className="field"><span>Amount (₹)</span><input name="amount" type="number" min={1} step="0.01" required /></label>
+            <label className="field"><span>Due date</span><input name="due_date" type="date" required defaultValue={todayIST()} /></label>
+          </div>
+          <label className="field"><span>Note (optional)</span><input name="note" maxLength={300} placeholder="UPI to the academy number, or cash at the centre" /></label>
+          <button className="btn">Create invoice</button>
+        </form>
+      )}
+      {list.length === 0 ? <Empty><p>No fee invoices yet.</p></Empty> : (
+        <div className="tablewrap glass"><table className="table">
+          <thead><tr>{me.user.role !== 'student' && <th>Student</th>}<th>For</th><th>Amount</th><th>Due</th><th>Status</th>{desk && <th />}</tr></thead>
+          <tbody>{list.map((f) => (
+            <tr key={f.id}>
+              {me.user.role !== 'student' && <td>{f.student_name}</td>}
+              <td>{f.title}{f.note && <small className="muted" style={{ display: 'block' }}>{f.note}</small>}</td>
+              <td className="num">{rupees(f.amount_paise)}</td>
+              <td className="num">{fmtDate(f.due_date, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+              <td>{f.status === 'paid' ? <span className="chip chip--ok">Paid {f.paid_at ? fmtDate(f.paid_at.replace(' ', 'T')) : ''}</span> : <span className="chip chip--warn">Due</span>}</td>
+              {desk && <td>{f.status === 'due'
+                ? <><button className="btn btn--sm" onClick={() => change(f.id, 'paid')}>Mark paid</button> <button className="btn btn--ghost btn--sm" onClick={() => confirm('Delete this invoice?') && change(f.id, 'delete')}>Delete</button></>
+                : <button className="btn btn--ghost btn--sm" onClick={() => change(f.id, 'due')}>Undo</button>}</td>}
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </>
+  );
+}
+
+/* ---------- progress notes ---------- */
+type Note = { id: number; student_user_id: number; student_name: string; author_name: string | null; body: string; created_at: string };
+function Notes({ me }: { me: Me }) {
+  const write = can(me, 'notes.write');
+  const [list, setList] = useState<Note[] | null>(null);
+  const [students, setStudents] = useState<Person[]>([]);
+  const [who, setWho] = useState('');
+  const [err, setErr] = useState('');
+  const load = useCallback(() => api<Note[]>(`/api/notes${who ? `?student=${who}` : ''}`).then(setList).catch((e) => setErr(e.message)), [who]);
+  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    if (write) api<{ people: Person[] }>('/api/admin').then((d) => setStudents(d.people.filter((p) => p.role === 'student'))).catch(() => {});
+  }, [write]);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const d = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    try { await post('/api/notes', { student_user_id: Number(d.student), body: d.body }); form.reset(); setErr(''); load(); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Could not save'); }
+  }
+  return (
+    <>
+      <div className="pagehead"><div><h1 className="display">{write ? 'Progress notes' : 'Progress'}</h1><p>{write ? 'Short notes after class: what went right and one thing to fix. Students and their parents see them.' : 'Notes from the mentor after class.'}</p></div></div>
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      {write && (
+        <form className="panel glass form" onSubmit={submit} style={{ marginBottom: 16 }}>
+          <label className="field"><span>Student</span><select name="student" required value={who} onChange={(e) => setWho(e.target.value)}><option value="">Choose a student</option>{students.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.email}</option>)}</select></label>
+          <label className="field"><span>Note</span><textarea name="body" required minLength={3} maxLength={2000} placeholder="Solved all four area problems on her own. Next: check units before writing the answer." /></label>
+          <button className="btn">Save note</button>
+        </form>
+      )}
+      {!list ? <p className="muted">Loading…</p> : list.length === 0 ? <Empty><p>No notes yet.</p></Empty> : (
+        <ul className="work panel glass">{list.map((n) => (
+          <li key={n.id}><div><strong>{n.student_name}</strong><small>{fmtDate(n.created_at.replace(' ', 'T'), { day: 'numeric', month: 'short', year: 'numeric' })}{n.author_name ? ` · ${n.author_name}` : ''}</small><p style={{ marginTop: 6 }}>{n.body}</p></div></li>
+        ))}</ul>
+      )}
+    </>
   );
 }

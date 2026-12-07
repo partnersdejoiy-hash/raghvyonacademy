@@ -96,12 +96,12 @@ export const sessionCookie = (userId: number) => setCookie(SESSION, makeToken(us
 export const clearSessionCookie = () => setCookie(SESSION, '', 0);
 
 export type Role = 'student' | 'parent' | 'teacher' | 'admin';
-export type User = { id: number; email: string; name: string; role: Role; avatar_url: string | null; grade: string | null };
+export type User = { id: number; email: string; name: string; role: Role; avatar_url: string | null; grade: string | null; must_reset?: number };
 
 export async function currentUser(req: Request): Promise<User | null> {
   const id = readToken(cookie(req, SESSION), env('SESSION_SECRET'));
   if (!id) return null;
-  const [user] = await q<User>('SELECT id,email,name,role,avatar_url,grade FROM users WHERE id=?', [id]);
+  const [user] = await q<User>('SELECT id,email,name,role,avatar_url,grade,must_reset FROM users WHERE id=?', [id]);
   return user ?? null;
 }
 
@@ -112,7 +112,9 @@ export async function requireUser(req: Request, roles?: Role[]) {
   return user;
 }
 
-export const isAdminEmail = (email: string) => email.trim().toLowerCase() === (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+/** ADMIN_EMAIL may list several super admins, comma-separated. */
+export const isAdminEmail = (email: string) =>
+  (process.env.ADMIN_EMAIL || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email.trim().toLowerCase());
 
 /* ---------------- encryption for stored refresh tokens (AES-256-GCM) ---------------- */
 
