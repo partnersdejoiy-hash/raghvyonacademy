@@ -1,41 +1,217 @@
 @@ 10 | Mathematics | NCERT Mathematics, Class 10 | 1 | Real Numbers
-**Big idea:** every whole number above 1 is built from primes in exactly one way, and that one fact explains HCF, LCM and why √2 can never be a fraction.
+**Big idea:** every whole number greater than 1 is built from prime numbers in exactly one way. That single fact explains HCF, LCM, and why numbers like √2 can never be written as a fraction.
 
 ## The why first
-Think of primes as atoms. 360 is not "just a number"; it is 2 × 2 × 2 × 3 × 3 × 5, and no other recipe of primes gives 360. Once you see numbers as prime recipes, most of this chapter becomes counting.
+Think of prime numbers as the atoms of arithmetic. Water is always H₂O, never anything else. In the same way 360 is always 2 × 2 × 2 × 3 × 3 × 5, and no other set of primes multiplies to 360. Once you start seeing a number as its "prime recipe", finding HCF and LCM becomes simple counting, and proving that √2 is irrational becomes a short argument about even and odd numbers.
 
-## Key ideas
-- **Fundamental Theorem of Arithmetic:** every composite number can be written as a product of primes, and this factorisation is unique (apart from the order).
-- **HCF** = product of the *smallest* power of each common prime.
-- **LCM** = product of the *greatest* power of every prime that appears.
-- For any two positive integers a and b: **HCF(a, b) × LCM(a, b) = a × b**. (This works for two numbers only, not three.)
-- **Irrational numbers** cannot be written as p/q. √2, √3, √5 and √p for any prime p are irrational.
-- Rational + irrational = irrational. Non-zero rational × irrational = irrational.
+This chapter has three parts:
+1. The Fundamental Theorem of Arithmetic (prime factorisation).
+2. Using it to find HCF and LCM.
+3. Irrational numbers, and how to prove that a number is irrational.
 
-## Worked example
-Find the HCF and LCM of 96 and 404.
-- 96 = 2⁵ × 3, 404 = 2² × 101
-- HCF = 2² = 4
-- LCM = 2⁵ × 3 × 101 = 9696
-- Check: 4 × 9696 = 38784 = 96 × 404 ✔
+## 1. Where real numbers come from
+Before the theorem, recall the family tree of numbers:
 
-## How to prove √2 is irrational
-1. Suppose √2 = a/b with a, b co-prime (no common factor).
-2. Squaring: 2b² = a², so a² is even, so a is even. Write a = 2c.
-3. Then 2b² = 4c², so b² = 2c², so b is even too.
-4. Both even means 2 is a common factor. That contradicts "co-prime", so √2 is irrational.
+| Set | Symbol | Examples | Note |
+|---|---|---|---|
+| Natural numbers | N | 1, 2, 3, … | counting numbers |
+| Whole numbers | W | 0, 1, 2, … | natural numbers and 0 |
+| Integers | Z | …, −2, −1, 0, 1, 2, … | whole numbers and negatives |
+| Rational numbers | Q | 3/4, −5, 0.25, 0.333… | can be written as p/q, q ≠ 0 |
+| Irrational numbers | — | √2, √3, π, 0.1010010001… | cannot be written as p/q |
+| Real numbers | R | all of the above | rational + irrational |
 
-## Common mistakes
-- Using HCF × LCM = product for three numbers. It fails.
-- Forgetting that 1 is neither prime nor composite.
-- Writing 3 + √5 as rational because "3 is rational". It is irrational.
+**How to recognise them from decimals:**
+- A rational number has a decimal that either **terminates** (0.375) or **repeats** (0.272727…).
+- An irrational number has a decimal that **never ends and never repeats** (√2 = 1.41421356…).
 
-## Check yourself
-1. Can 6ⁿ ever end with the digit 0? Why?
-2. Find the LCM of 6, 72 and 120 using prime factors.
-3. Show that 5 − √3 is irrational.
+## 2. Prime and composite numbers
+- A **prime** has exactly two factors: 1 and itself (2, 3, 5, 7, 11, 13, …).
+- A **composite** number has more than two factors (4, 6, 8, 9, …).
+- **1 is neither prime nor composite.** It has only one factor.
+- **2 is the only even prime.** Every other even number has 2 as a factor.
 
-> **Answers:** 1) No. Ending in 0 needs a factor of 5, and 6ⁿ = 2ⁿ × 3ⁿ has none. 2) 360. 3) If 5 − √3 = r (rational), then √3 = 5 − r would be rational, which is false.
+## 3. The Fundamental Theorem of Arithmetic
+> Every composite number can be expressed (factorised) as a product of primes, and this factorisation is unique, apart from the order in which the prime factors occur.
+
+**What "unique" means:** you might write 60 = 2 × 2 × 3 × 5 or 60 = 5 × 3 × 2 × 2. The order changes, but the primes used and how many times each is used do not.
+
+### How to find the prime factorisation
+Use the **factor tree** or **repeated division** method. Keep dividing by the smallest prime that works.
+
+Example: factorise 32760.
+- 32760 ÷ 2 = 16380
+- 16380 ÷ 2 = 8190
+- 8190 ÷ 2 = 4095
+- 4095 ÷ 3 = 1365
+- 1365 ÷ 3 = 455
+- 455 ÷ 5 = 91
+- 91 ÷ 7 = 13
+- 13 is prime.
+
+So **32760 = 2³ × 3² × 5 × 7 × 13**.
+
+Always write the answer in **exponent form, with primes in increasing order**. Examiners expect this.
+
+### A useful consequence: which numbers end in 0?
+A number ends in 0 only if it is divisible by 10 = 2 × 5, so its prime factorisation must contain **both 2 and 5**.
+
+**Example:** can 4ⁿ end with the digit 0 for any natural number n?
+- 4ⁿ = (2²)ⁿ = 2²ⁿ. The only prime factor is 2.
+- There is no 5 in the factorisation, and by uniqueness there never can be.
+- So 4ⁿ **never** ends in 0.
+
+The same argument works for 6ⁿ (= 2ⁿ × 3ⁿ), 8ⁿ, 9ⁿ and 12ⁿ.
+
+## 4. HCF and LCM using prime factorisation
+- **HCF (Highest Common Factor):** the largest number that divides all the given numbers.
+- **LCM (Lowest Common Multiple):** the smallest number that all the given numbers divide.
+
+**Rules:**
+- **HCF** = product of the **smallest power** of each **common** prime factor.
+- **LCM** = product of the **greatest power** of **each** prime factor that appears in any of the numbers.
+
+**Key relation (for two numbers only):**
+**HCF(a, b) × LCM(a, b) = a × b**
+
+This does **not** work for three numbers. For three numbers p, q, r you only have:
+- LCM(p, q, r) = p·q·r·HCF(p, q, r) / [HCF(p, q) · HCF(q, r) · HCF(p, r)]
+(You rarely need this; it is enough to know that the simple product rule fails.)
+
+### Worked example 1
+Find the HCF and LCM of 6 and 20, and verify the product rule.
+- 6 = 2 × 3
+- 20 = 2² × 5
+- HCF = 2¹ = **2** (2 is the only common prime; the smallest power is 2¹)
+- LCM = 2² × 3 × 5 = **60**
+- Check: HCF × LCM = 2 × 60 = 120 and 6 × 20 = 120 ✔
+
+### Worked example 2 (three numbers)
+Find the HCF and LCM of 12, 15 and 21.
+- 12 = 2² × 3
+- 15 = 3 × 5
+- 21 = 3 × 7
+- HCF = **3**
+- LCM = 2² × 3 × 5 × 7 = **420**
+- Note: 3 × 420 = 1260, but 12 × 15 × 21 = 3780. The product rule fails for three numbers.
+
+### Worked example 3 (using the relation)
+The HCF of 306 and 657 is 9. Find their LCM.
+- LCM = (306 × 657) / 9 = 201042 / 9 = **22338**
+
+### Worked example 4 (word problem: LCM)
+Sonia takes 18 minutes to drive one round of a field; Ravi takes 12 minutes. They start together at the same point in the same direction. After how many minutes will they meet again at the start?
+- They meet when both have completed whole rounds, so we need LCM(18, 12).
+- 18 = 2 × 3², 12 = 2² × 3
+- LCM = 2² × 3² = **36 minutes**
+
+### Worked example 5 (word problem: HCF)
+An army contingent of 616 members marches behind a band of 32 members. Both groups must march in the same number of columns. What is the maximum number of columns?
+- The number of columns must divide both 616 and 32, and we want the largest, so HCF(616, 32).
+- 616 = 2³ × 7 × 11, 32 = 2⁵
+- HCF = 2³ = **8 columns**
+
+### How to tell which one the question wants
+| Words in the question | Usually means |
+|---|---|
+| "maximum number", "greatest size", "largest", "equal groups with nothing left over" | **HCF** |
+| "together again", "at the same time", "least number that is divisible by", "minimum" | **LCM** |
+
+## 5. Irrational numbers
+A number is **irrational** if it **cannot** be written as p/q with p, q integers and q ≠ 0.
+
+### Theorem used in proofs
+> Let p be a prime. If p divides a², then p divides a (a is a positive integer).
+
+**Why it is true:** write a = p₁ × p₂ × … × pₙ (its prime factors). Then a² = p₁² × p₂² × … × pₙ². If p divides a², then p is one of the primes in a², and by uniqueness of factorisation those are the same primes as in a. So p divides a.
+
+### Proof that √2 is irrational (method of contradiction)
+1. **Assume the opposite:** suppose √2 is rational. Then √2 = a/b, where a and b are integers, b ≠ 0, and a and b are **co-prime** (we can always cancel common factors first).
+2. Then √2 b = a. Squaring both sides: **2b² = a²**.
+3. So 2 divides a². By the theorem above, **2 divides a**.
+4. Write a = 2c for some integer c. Then 2b² = 4c², so **b² = 2c²**.
+5. So 2 divides b², hence **2 divides b**.
+6. Now 2 divides both a and b. But we said a and b are co-prime (no common factor other than 1). **Contradiction.**
+7. So our assumption was wrong: **√2 is irrational.**
+
+The same proof works for √3, √5, √7 and √p for any prime p: replace 2 by that prime.
+
+### Proving numbers like 5 − √3 or 3 + 2√5 are irrational
+Use the facts:
+- rational + irrational = irrational
+- rational − irrational = irrational
+- (non-zero rational) × irrational = irrational
+- (non-zero rational) ÷ irrational = irrational
+
+**Example:** prove that 3 + 2√5 is irrational.
+1. Suppose 3 + 2√5 = r, where r is rational.
+2. Then √5 = (r − 3)/2.
+3. The right side is rational (rationals are closed under subtraction and division by a non-zero number).
+4. So √5 would be rational, which contradicts the fact that √5 is irrational.
+5. Hence 3 + 2√5 is irrational.
+
+**Warning:** irrational + irrational can be rational. For example (2 + √3) + (2 − √3) = 4. And √2 × √2 = 2. So these rules only work when one part is rational.
+
+## 6. Quick reference
+
+| Fact | Use it when |
+|---|---|
+| Prime factorisation is unique | proving a number cannot end in 0, or has no factor 5, etc. |
+| HCF = smallest powers of common primes | "largest", "maximum", equal groups |
+| LCM = greatest powers of all primes | "least", "together again", "minimum" |
+| HCF × LCM = product (two numbers only) | one of HCF/LCM is given, find the other |
+| p divides a² ⇒ p divides a | proving √p is irrational |
+| rational ± irrational = irrational | proving 5 − √3, 2√7 etc. are irrational |
+
+## 7. Common mistakes
+- **Using HCF × LCM = product for three numbers.** It only works for two.
+- **Writing the HCF as the product of all common factors.** Take each common prime only to its **smallest** power.
+- **Forgetting exponent form.** 2 × 2 × 2 × 3 should be written as 2³ × 3.
+- **Calling 1 a prime.** It is neither prime nor composite.
+- **In irrationality proofs, forgetting to say "a and b are co-prime".** The contradiction depends on it.
+- **Assuming irrational + irrational is always irrational.** It is not.
+
+## 8. Board exam corner
+**1-mark type**
+- The HCF of two numbers is 27 and their LCM is 162. If one number is 54, find the other. *(Answer: 81)*
+- Express 156 as a product of primes. *(2² × 3 × 13)*
+- What is the HCF of the smallest prime and the smallest composite number? *(HCF(2, 4) = 2)*
+
+**2-mark type**
+- Check whether 6ⁿ can end with the digit 0 for any natural number n.
+- Find the LCM and HCF of 26 and 91 and verify LCM × HCF = product.
+
+**3-mark type**
+- Prove that √5 is irrational.
+- Prove that 2√3 − 1 is irrational, given that √3 is irrational.
+
+**Case-study style**
+A shopkeeper has 420 notebooks and 130 pens. He wants to pack them in bundles with the same number of items in each, and only one type per bundle, using the largest possible bundle size.
+- (a) What is the largest bundle size? *(HCF(420, 130) = 10)*
+- (b) How many bundles of notebooks will there be? *(42)*
+- (c) How many bundles in total? *(42 + 13 = 55)*
+
+## 9. Practice set
+1. Express as a product of primes: (a) 140 (b) 3825 (c) 5005 (d) 7429.
+2. Find the HCF and LCM of 336 and 54, and verify the product rule.
+3. Find the HCF and LCM of 8, 9 and 25.
+4. Two tankers hold 850 litres and 680 litres of kerosene. Find the largest container that can measure both exactly.
+5. Find the smallest number that, when divided by 35, 56 and 91, leaves a remainder of 7 each time.
+6. Explain why 7 × 11 × 13 + 13 is a composite number.
+7. Prove that √3 is irrational.
+8. Prove that 1/√2 is irrational.
+9. Prove that 6 + √2 is irrational.
+10. Can the HCF of two numbers be 18 and their LCM be 380? Give a reason.
+
+> **Answers:** 1) (a) 2² × 5 × 7 (b) 3² × 5² × 17 (c) 5 × 7 × 11 × 13 (d) 17 × 19 × 23. 2) HCF 6, LCM 3024; 6 × 3024 = 18144 = 336 × 54. 3) HCF 1, LCM 1800. 4) HCF(850, 680) = 170 litres. 5) LCM(35, 56, 91) + 7 = 3640 + 7 = 3647. 6) It equals 13 × (7 × 11 + 1) = 13 × 78, so it has factors other than 1 and itself. 7) Same method as √2, using 3. 8) If 1/√2 = r (rational, non-zero), then √2 = 1/r would be rational, a contradiction. 9) If 6 + √2 = r, then √2 = r − 6 would be rational, a contradiction. 10) No, because the HCF must divide the LCM, and 18 does not divide 380.
+
+## 10. One-minute revision
+- Every composite number has exactly one prime factorisation.
+- HCF: smallest powers of common primes. LCM: greatest powers of all primes.
+- HCF × LCM = a × b, for two numbers only.
+- A number ends in 0 only if it has both 2 and 5 as prime factors.
+- √p is irrational for any prime p; prove it by contradiction using co-prime a and b.
+- rational ± irrational, and non-zero rational × or ÷ irrational, are irrational.
 
 @@ 10 | Mathematics | NCERT Mathematics, Class 10 | 2 | Polynomials
 **Big idea:** the zeroes of a polynomial are where its graph meets the x-axis, and the coefficients secretly tell you their sum and product.

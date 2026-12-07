@@ -1250,7 +1250,10 @@ function Md({ text }: { text: string }) {
     if (l.startsWith('> ')) {
       const q: string[] = [];
       while (i < lines.length && lines[i].startsWith('> ')) q.push(lines[i++].slice(2));
-      out.push(<details className="md__answers" key={k++}><summary>Show answers</summary><p>{inline(q.join(' ').replace(/^\*\*Answers:\*\*\s*/, ''))}</p></details>);
+      const t = q.join(' ');
+      out.push(/^\*\*Answers:\*\*/.test(t)
+        ? <details className="md__answers" key={k++}><summary>Show answers</summary><p>{inline(t.replace(/^\*\*Answers:\*\*\s*/, ''))}</p></details>
+        : <blockquote className="md__quote" key={k++}>{inline(t)}</blockquote>);
       continue;
     }
     const para: string[] = [];

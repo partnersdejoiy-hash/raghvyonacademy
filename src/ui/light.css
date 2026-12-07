@@ -120,3 +120,4 @@ html .md__answers p { margin-top: 8px; color: var(--fg); }
   html .shell { display: block; }
   html .md__answers { display: block; }
 }
+html .md__quote { margin: 0; padding: 14px 18px; border-radius: 14px; background: #e7eeff; color: var(--fg); font-weight: 600; border-left: 4px solid var(--blue); }

@@ -1,41 +1,224 @@
 @@ 10 | Science | NCERT Science, Class 10 | 1 | Chemical Reactions and Equations
-**Big idea:** in a chemical reaction atoms are only rearranged, never created or destroyed, so a correct equation must have the same atoms on both sides.
+**Big idea:** in a chemical reaction, atoms are only rearranged. None are created and none are destroyed. That is why a correct chemical equation must have the same number of each atom on both sides.
 
 ## The why first
-Burn a magnesium ribbon and it turns into white powder that weighs more than the ribbon. Where did the extra mass come from? Oxygen from the air joined in. Nothing appeared from nowhere, which is why we balance equations.
+Light a magnesium ribbon with a candle. It burns with a dazzling white flame and leaves a white powder. Weigh carefully and the powder is heavier than the ribbon was. Did mass appear from nowhere? No. Oxygen from the air joined the magnesium:
 
-## Signs that a reaction happened
-Change of colour, gas given off, a precipitate forms, temperature changes, or the state changes.
+2Mg + O₂ → 2MgO
 
-## Types of reactions
+Every reaction in this chapter, from rusting iron to digesting food, follows the same rule: count the atoms before and after, and they match. This chapter teaches you to spot a reaction, write it as an equation, balance it, and name its type.
 
-| Type | Pattern | Example |
+## 1. How do we know a chemical reaction has happened?
+A **chemical change** makes a new substance. You can usually tell by one or more of these signs:
+
+| Sign | Everyday example |
+|---|---|
+| Change in state | wax melts and burns to gases |
+| Change in colour | a cut apple turns brown |
+| Gas is given off | baking soda + lemon juice fizzes |
+| Change in temperature | quicklime in water gets very hot |
+| A solid (precipitate) forms | lime water turns milky with CO₂ |
+
+**Activity worth remembering:** zinc granules in dilute sulphuric acid give bubbles of hydrogen gas, and the flask gets warm.
+Zn + H₂SO₄ → ZnSO₄ + H₂↑
+
+## 2. Writing a chemical equation
+A **word equation** names the substances:
+magnesium + oxygen → magnesium oxide
+
+A **chemical equation** uses formulae:
+Mg + O₂ → MgO
+
+- Substances on the left are **reactants**; on the right, **products**.
+- The arrow means "changes into". A "+" between reactants means "reacts with".
+- A **skeletal equation** is unbalanced. Above, there are 2 O atoms on the left but only 1 on the right.
+
+### Extra information you can add
+- **Physical states:** (s) solid, (l) liquid, (g) gas, (aq) dissolved in water.
+- **Conditions** over or under the arrow: heat (Δ), light, a catalyst, temperature, pressure.
+
+Example: CO(g) + 2H₂(g) → (340 atm) → CH₃OH(l)
+
+## 3. Balancing chemical equations
+**Why balance?** The **law of conservation of mass** says mass is neither created nor destroyed. So the number of atoms of each element must be the same on both sides.
+
+### Hit-and-trial method, step by step
+Balance: Fe + H₂O → Fe₃O₄ + H₂
+
+**Step 1. Count atoms of each element on both sides.**
+
+| Element | Left | Right |
 |---|---|---|
-| Combination | A + B → AB | CaO + H₂O → Ca(OH)₂ (gives heat) |
-| Decomposition | AB → A + B | 2AgCl → 2Ag + Cl₂ (in sunlight) |
-| Displacement | A + BC → AC + B | Fe + CuSO₄ → FeSO₄ + Cu |
-| Double displacement | AB + CD → AD + CB | Na₂SO₄ + BaCl₂ → BaSO₄↓ + 2NaCl |
-| Redox | one substance gains oxygen, another loses it | CuO + H₂ → Cu + H₂O |
+| Fe | 1 | 3 |
+| H | 2 | 2 |
+| O | 1 | 4 |
 
-- **Exothermic:** gives out heat (respiration, burning). **Endothermic:** takes in heat (most decompositions).
-- **Oxidation** = gain of oxygen or loss of hydrogen. **Reduction** = the reverse.
+**Step 2. Start with the compound that has the most atoms** (here Fe₃O₄), and the element in it with the biggest mismatch (O).
+- O: 1 on the left, 4 on the right. Put 4 before H₂O: Fe + 4H₂O → Fe₃O₄ + H₂
 
-## Everyday effects of oxidation
-- **Corrosion:** iron rusts in moist air; silver turns black; copper gets a green coat.
-- **Rancidity:** oily food turns stale. It is slowed by airtight packing, nitrogen-filled chip packets and antioxidants.
+**Step 3. Now H** is 8 on the left and 2 on the right. Put 4 before H₂: Fe + 4H₂O → Fe₃O₄ + 4H₂
 
-## How to balance (hit and trial)
-1. Write the skeletal equation.
-2. Start with the compound that has the most atoms.
-3. Balance one element at a time, leaving H and O for last.
-4. Never change a formula; only change the numbers in front.
+**Step 4. Now Fe** is 1 on the left and 3 on the right. Put 3 before Fe:
+**3Fe + 4H₂O → Fe₃O₄ + 4H₂**
 
-## Check yourself
-1. Balance: Fe + H₂O → Fe₃O₄ + H₂
-2. Why is a decomposition reaction usually endothermic?
-3. In CuO + H₂ → Cu + H₂O, what is oxidised and what is reduced?
+**Step 5. Check every element again:** Fe 3 = 3, H 8 = 8, O 4 = 4 ✔ Add states: 3Fe(s) + 4H₂O(g) → Fe₃O₄(s) + 4H₂(g)
 
-> **Answers:** 1) 3Fe + 4H₂O → Fe₃O₄ + 4H₂. 2) Energy is needed to break the compound apart. 3) H₂ is oxidised, CuO is reduced.
+**Golden rule:** change only the numbers **in front** of formulae (coefficients). Never change the small numbers inside a formula, because that would change the substance itself. H₂O₂ is hydrogen peroxide, not water.
+
+### More balanced equations to practise reading
+- 2H₂ + O₂ → 2H₂O
+- CH₄ + 2O₂ → CO₂ + 2H₂O
+- 2Na + 2H₂O → 2NaOH + H₂
+- BaCl₂ + Na₂SO₄ → BaSO₄ + 2NaCl
+- 2KClO₃ → 2KCl + 3O₂
+
+## 4. Types of chemical reactions
+
+### (a) Combination reaction
+Two or more reactants form **one** product.
+**A + B → AB**
+- Quicklime + water: CaO(s) + H₂O(l) → Ca(OH)₂(aq) + heat
+  - Ca(OH)₂ is **slaked lime**, used for whitewashing. On the wall it slowly reacts with CO₂ in air to form a shiny coat of calcium carbonate: Ca(OH)₂ + CO₂ → CaCO₃ + H₂O
+- Burning coal: C + O₂ → CO₂
+- Forming water: 2H₂ + O₂ → 2H₂O
+
+### (b) Decomposition reaction
+**One** reactant breaks into two or more products.
+**AB → A + B**
+It needs energy, which can come from:
+
+| Energy from | Called | Example |
+|---|---|---|
+| Heat | thermal decomposition | CaCO₃ → CaO + CO₂ (making quicklime) |
+| Heat | thermal decomposition | 2FeSO₄ → Fe₂O₃ + SO₂ + SO₃ (green crystals turn brown; smell of burning sulphur) |
+| Heat | thermal decomposition | 2Pb(NO₃)₂ → 2PbO + 4NO₂ + O₂ (brown fumes) |
+| Electricity | electrolysis | 2H₂O → 2H₂ + O₂ (hydrogen volume is double the oxygen) |
+| Light | photolytic decomposition | 2AgCl → 2Ag + Cl₂ (white turns grey; used in black-and-white photography) |
+| Light | photolytic decomposition | 2AgBr → 2Ag + Br₂ |
+
+**Combination and decomposition are opposites.** One joins, the other breaks.
+
+### (c) Displacement reaction
+A **more reactive** element pushes a **less reactive** element out of its compound.
+**A + BC → AC + B**
+- Iron nail in copper sulphate: Fe + CuSO₄ → FeSO₄ + Cu
+  - The blue solution turns pale green, and the nail gets a brown coat of copper.
+- Zn + CuSO₄ → ZnSO₄ + Cu
+- Pb + CuCl₂ → PbCl₂ + Cu
+
+Copper cannot displace iron, because copper is less reactive.
+
+### (d) Double displacement reaction
+Two compounds **exchange ions**.
+**AB + CD → AD + CB**
+- Na₂SO₄(aq) + BaCl₂(aq) → BaSO₄(s) + 2NaCl(aq)
+  - A **white precipitate** of barium sulphate forms. A reaction that forms a precipitate is called a **precipitation reaction**.
+- Neutralisation is also double displacement: NaOH + HCl → NaCl + H₂O
+
+### (e) Oxidation and reduction (redox)
+| | Oxidation | Reduction |
+|---|---|---|
+| Oxygen | gain of oxygen | loss of oxygen |
+| Hydrogen | loss of hydrogen | gain of hydrogen |
+
+When one substance is oxidised, another is reduced at the same time, so these are called **redox** reactions.
+
+Example: heating copper oxide in hydrogen.
+CuO + H₂ → Cu + H₂O
+- CuO **loses oxygen**, so it is **reduced** (black to reddish-brown copper).
+- H₂ **gains oxygen**, so it is **oxidised**.
+- The substance that gets oxidised (H₂) is the **reducing agent**; the one that gets reduced (CuO) is the **oxidising agent**.
+
+Another: ZnO + C → Zn + CO. ZnO is reduced, C is oxidised.
+
+Heating copper powder in air: 2Cu + O₂ → 2CuO. The brown copper becomes coated with black copper oxide, because copper is oxidised.
+
+### Exothermic and endothermic reactions
+- **Exothermic:** heat is **released**. Burning natural gas (CH₄ + 2O₂ → CO₂ + 2H₂O + heat), respiration (glucose + oxygen → carbon dioxide + water + energy), and decomposition of vegetable matter into compost.
+- **Endothermic:** heat is **absorbed**. Most decomposition reactions, because energy is needed to break bonds; also photosynthesis (absorbs light energy).
+
+**Why is respiration exothermic?** Our body breaks down glucose with oxygen and releases the energy we need to live.
+
+## 5. Oxidation in everyday life
+
+### Corrosion
+A metal is attacked by substances around it, such as moisture, oxygen or acids.
+- **Iron** gets a reddish-brown coat: **rust** (hydrated iron(III) oxide, Fe₂O₃·xH₂O). Rusting needs **both air and water**.
+- **Silver** turns black (silver sulphide forms with sulphur in air).
+- **Copper** gets a green coat (basic copper carbonate).
+
+Corrosion costs a lot of money every year by damaging car bodies, bridges, iron railings and ships.
+
+**Prevention:** painting, oiling, greasing, galvanising (zinc coating), chrome plating, alloying (stainless steel).
+
+### Rancidity
+When fats and oils in food are oxidised, the food tastes and smells bad. This is **rancidity**.
+
+**Prevention:**
+- adding **antioxidants** to food that contains fat and oil,
+- storing food in **airtight** containers,
+- flushing chip packets with **nitrogen** (an unreactive gas), which keeps oxygen out,
+- refrigeration, which slows the reaction.
+
+## 6. Key terms at a glance
+
+| Term | Meaning |
+|---|---|
+| Reactant | substance that reacts |
+| Product | substance formed |
+| Balanced equation | same number of each atom on both sides |
+| Precipitate | insoluble solid formed in a reaction |
+| Exothermic | releases heat |
+| Endothermic | absorbs heat |
+| Oxidation | gain of O or loss of H |
+| Reduction | loss of O or gain of H |
+| Corrosion | metal slowly eaten away by its surroundings |
+| Rancidity | oxidation of fats and oils in food |
+
+## 7. Common mistakes
+- **Changing subscripts to balance.** Change only coefficients.
+- **Forgetting that rusting needs both air and water.** Iron in dry air or in boiled water under oil does not rust.
+- **Mixing up which substance is oxidised.** Follow the oxygen: whoever gains it is oxidised.
+- **Calling every reaction with a precipitate "displacement".** If two compounds swap ions, it is **double** displacement.
+- **Saying respiration is endothermic.** It releases energy, so it is exothermic.
+
+## 8. Board exam corner
+**1-mark type**
+- Why should a magnesium ribbon be cleaned before burning? *(To remove the layer of magnesium oxide that stops it burning.)*
+- Name the type of reaction: 2AgCl → 2Ag + Cl₂ in sunlight. *(Photolytic decomposition.)*
+- What is the colour of ferrous sulphate crystals, and what colour does the residue turn on heating? *(Green; reddish-brown.)*
+
+**2-mark type**
+- Why does the colour of copper sulphate solution change when an iron nail is dipped in it? Write the equation.
+- Balance: Al + O₂ → Al₂O₃
+
+**3-mark type**
+- Explain oxidation and reduction with the reaction of copper oxide and hydrogen. Identify the oxidising and reducing agents.
+- What is rancidity? Give two ways to prevent it.
+
+**5-mark type**
+- Explain with one balanced equation each: combination, decomposition, displacement and double displacement reactions. Which of them is the opposite of combination?
+
+## 9. Practice set
+1. Balance: (a) H₂ + Cl₂ → HCl (b) BaCl₂ + Al₂(SO₄)₃ → BaSO₄ + AlCl₃ (c) Na + H₂O → NaOH + H₂
+2. Write balanced equations with state symbols: (a) solutions of barium chloride and sodium sulphate react to give insoluble barium sulphate and sodium chloride solution; (b) sodium hydroxide solution reacts with hydrochloric acid to give sodium chloride and water.
+3. A solution of a substance X is used for whitewashing. Name X and write its reaction with water.
+4. In the electrolysis of water, why is the volume of gas collected in one test tube double that in the other?
+5. Why do we apply paint on iron articles?
+6. Identify what is oxidised and what is reduced: (a) 4Na + O₂ → 2Na₂O (b) MnO₂ + 4HCl → MnCl₂ + 2H₂O + Cl₂
+7. Why are decomposition reactions called the opposite of combination reactions? Give one example of each.
+8. Oil and fat containing food items are flushed with nitrogen. Why?
+
+> **Answers:** 1) (a) H₂ + Cl₂ → 2HCl (b) 3BaCl₂ + Al₂(SO₄)₃ → 3BaSO₄ + 2AlCl₃ (c) 2Na + 2H₂O → 2NaOH + H₂. 2) (a) BaCl₂(aq) + Na₂SO₄(aq) → BaSO₄(s) + 2NaCl(aq) (b) NaOH(aq) + HCl(aq) → NaCl(aq) + H₂O(l). 3) X is quicklime, CaO: CaO + H₂O → Ca(OH)₂. 4) Water (H₂O) has two hydrogen atoms for every oxygen atom, so twice as much hydrogen gas is produced. 5) Paint keeps air and moisture away from the iron, so it does not rust. 6) (a) Na is oxidised, O₂ is reduced (b) HCl is oxidised (loses hydrogen) to Cl₂, MnO₂ is reduced (loses oxygen). 7) Combination joins substances into one product (CaO + H₂O → Ca(OH)₂); decomposition breaks one substance into several (CaCO₃ → CaO + CO₂). 8) Nitrogen keeps out oxygen and so prevents rancidity.
+
+## 10. One-minute revision
+- Atoms are conserved, so equations must be balanced; change only coefficients.
+- Combination: A + B → AB. Decomposition: AB → A + B (needs heat, light or electricity).
+- Displacement: a more reactive metal pushes out a less reactive one.
+- Double displacement: two compounds swap ions, often forming a precipitate.
+- Oxidation: gain of O or loss of H. Reduction: the reverse. They happen together (redox).
+- Exothermic releases heat (respiration, burning); endothermic absorbs it (most decompositions).
+- Corrosion and rancidity are slow oxidation; keep out air and moisture to prevent them.
 
 @@ 10 | Science | NCERT Science, Class 10 | 2 | Acids, Bases and Salts
 **Big idea:** acids give H⁺ ions in water and bases give OH⁻ ions; put them together and they cancel to make water and a salt.
