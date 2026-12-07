@@ -9,7 +9,7 @@ import { Mark, Wordmark } from '../ui/Mark';
 type Role = 'student' | 'parent' | 'teacher' | 'admin';
 type User = { id: number; email: string; name: string; role: Role; avatar_url: string | null; must_reset?: number };
 type Child = { id: number; name: string; email: string; avatar_url: string | null; connected: boolean };
-type Perm = 'classroom.view' | 'classroom.manage' | 'calendar.view' | 'calendar.manage' | 'academy.enroll' | 'tools.gmail' | 'attendance.view' | 'attendance.mark' | 'leave.apply' | 'leave.approve' | 'leave.view' | 'desk.demos' | 'desk.people' | 'desk.courses' | 'desk.fees' | 'fees.view' | 'notes.view' | 'notes.write';
+type Perm = 'classroom.view' | 'classroom.manage' | 'calendar.view' | 'calendar.manage' | 'academy.enroll' | 'tools.gmail' | 'attendance.view' | 'attendance.mark' | 'leave.apply' | 'leave.approve' | 'leave.view' | 'desk.demos' | 'desk.people' | 'desk.courses' | 'desk.fees' | 'fees.view' | 'notes.view' | 'notes.write' | 'resources.view' | 'resources.manage';
 type AttStatus = 'present' | 'absent' | 'late' | 'leave';
 type Leave = { id: number; student_user_id: number; student_name: string; student_email: string; start_date: string; end_date: string; reason: string; course_name: string | null; status: 'pending' | 'approved' | 'rejected' | 'cancelled'; parent_note: string | null; decided_by_name: string | null; decided_at: string | null; created_at: string };
 type Me = { user: User; parents: { id: number; name: string; email: string }[]; perms: Perm[]; superAdmin: boolean; courseIds: number[]; classroom: { connected: boolean; as: 'student' | 'teacher' }; children: Child[] };
@@ -54,6 +54,7 @@ const I = {
   cal: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   leave: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4',
+  lib: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5zM9 7h7M9 11h5',
   rupee: 'M6 3h12M6 8h12M14 21 6 13h3a5 5 0 0 0 0-10',
   note: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   user: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
@@ -892,6 +893,7 @@ const navFor = (me: Me): NavItem[] => {
   else if (can(me, 'attendance.view')) items.push({ id: 'attendance', label: 'Attendance', icon: I.check });
   if (can(me, 'leave.apply') || can(me, 'leave.approve') || can(me, 'leave.view')) items.push({ id: 'leave', label: 'Leave', icon: I.leave });
   if (can(me, 'desk.demos') || can(me, 'desk.people')) items.unshift({ id: 'desk', label: 'Academy desk', icon: I.inbox });
+  if (can(me, 'resources.view')) items.push({ id: 'resources', label: 'Resources', icon: I.lib });
   if (can(me, 'notes.write')) items.push({ id: 'notes', label: 'Progress notes', icon: I.note });
   else if (can(me, 'notes.view')) items.push({ id: 'notes', label: 'Progress', icon: I.note });
   if (can(me, 'desk.fees') || can(me, 'fees.view')) items.push({ id: 'fees', label: 'Fees', icon: I.rupee });
@@ -933,6 +935,7 @@ export default function Portal() {
       {view === 'fees' && <Fees me={me} />}
       {view === 'notes' && <Notes me={me} />}
       {view === 'account' && <Account me={me} />}
+      {view === 'resources' && <Resources me={me} />}
     </Shell>
   );
 }
@@ -1193,6 +1196,174 @@ function Notes({ me }: { me: Me }) {
         <ul className="work panel glass">{list.map((n) => (
           <li key={n.id}><div><strong>{n.student_name}</strong><small>{fmtDate(n.created_at.replace(' ', 'T'), { day: 'numeric', month: 'short', year: 'numeric' })}{n.author_name ? ` · ${n.author_name}` : ''}</small><p style={{ marginTop: 6 }}>{n.body}</p></div></li>
         ))}</ul>
+      )}
+    </>
+  );
+}
+
+
+/* ---------- resources center ---------- */
+type ResItem = { id: number; grade: number; subject: string; book: string; chapter: number; title: string; published: number };
+type ResFull = ResItem & { body: string };
+
+/** Small Markdown renderer for chapter notes: headings, lists, tables, quotes, bold, italics and code. */
+function inline(t: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|_[^_]+_)/g;
+  let last = 0, m: RegExpExecArray | null, k = 0;
+  while ((m = re.exec(t))) {
+    if (m.index > last) out.push(t.slice(last, m.index));
+    const x = m[0];
+    out.push(x.startsWith('**') ? <strong key={k++}>{x.slice(2, -2)}</strong> : x.startsWith('`') ? <code key={k++}>{x.slice(1, -1)}</code> : <em key={k++}>{x.slice(1, -1)}</em>);
+    last = m.index + x.length;
+  }
+  if (last < t.length) out.push(t.slice(last));
+  return out;
+}
+function Md({ text }: { text: string }) {
+  const lines = text.split('\n');
+  const out: ReactNode[] = [];
+  let i = 0, k = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    const h = /^(#{1,3}) (.*)/.exec(l);
+    if (h) { const T = (`h${h[1].length + 1}`) as 'h2' | 'h3' | 'h4'; out.push(<T key={k++}>{inline(h[2])}</T>); i++; continue; }
+    if (l.startsWith('|')) {
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].startsWith('|')) { if (!/^\|[\s|:-]+\|$/.test(lines[i].trim())) rows.push(lines[i].trim().slice(1, -1).split('|').map((c) => c.trim())); i++; }
+      const [head, ...body] = rows;
+      out.push(<div className="md__table" key={k++}><table className="table"><thead><tr>{head.map((c, j) => <th key={j}>{inline(c)}</th>)}</tr></thead><tbody>{body.map((r, j) => <tr key={j}>{r.map((c, n) => <td key={n}>{inline(c)}</td>)}</tr>)}</tbody></table></div>);
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.) /.test(l)) {
+      const ordered = /^\s*\d+\. /.test(l);
+      const items: ReactNode[] = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.) /.test(lines[i])) {
+        const nested = /^\s{2,}/.test(lines[i]);
+        items.push(<li key={i} className={nested ? 'md__sub' : ''}>{inline(lines[i].replace(/^\s*([-*]|\d+\.) /, ''))}</li>);
+        i++;
+      }
+      out.push(ordered ? <ol key={k++}>{items}</ol> : <ul key={k++}>{items}</ul>);
+      continue;
+    }
+    if (l.startsWith('> ')) {
+      const q: string[] = [];
+      while (i < lines.length && lines[i].startsWith('> ')) q.push(lines[i++].slice(2));
+      out.push(<details className="md__answers" key={k++}><summary>Show answers</summary><p>{inline(q.join(' ').replace(/^\*\*Answers:\*\*\s*/, ''))}</p></details>);
+      continue;
+    }
+    const para: string[] = [];
+    while (i < lines.length && lines[i].trim() && !/^(#|\||>|\s*([-*]|\d+\.) )/.test(lines[i])) para.push(lines[i++]);
+    out.push(<p key={k++}>{inline(para.join(' '))}</p>);
+  }
+  return <div className="md">{out}</div>;
+}
+
+const GRADE_ORDER = [9, 10, 11, 12, 6, 7, 8, 1, 2, 3, 4, 5];
+function Resources({ me }: { me: Me }) {
+  const manage = can(me, 'resources.manage');
+  const [grades, setGrades] = useState<{ grade: number; n: number }[]>([]);
+  const [grade, setGrade] = useState<number | null>(null);
+  const [items, setItems] = useState<ResItem[] | null>(null);
+  const [subject, setSubject] = useState('');
+  const [open, setOpen] = useState<ResFull | null>(null);
+  const [edit, setEdit] = useState<ResFull | 'new' | null>(null);
+  const [query, setQuery] = useState('');
+  const [err, setErr] = useState('');
+  const load = useCallback(() => {
+    api<{ items: ResItem[]; grades: { grade: number; n: number }[] }>(`/api/resources${grade ? `?grade=${grade}` : ''}`)
+      .then((d) => { setGrades(d.grades); setItems(d.items); if (!grade && d.grades.length) setGrade(GRADE_ORDER.find((g) => d.grades.some((x) => x.grade === g)) ?? d.grades[0].grade); })
+      .catch((e) => setErr(e.message));
+  }, [grade]);
+  useEffect(() => void load(), [load]);
+  const read = (id: number) => api<ResFull>(`/api/resources/${id}`).then((r) => { setOpen(r); setEdit(null); scrollTo({ top: 0 }); }).catch((e) => setErr(e.message));
+  const list = (items || []).filter((x) => x.grade === grade);
+  const subjects = [...new Set(list.map((x) => x.subject))];
+  const shown = list.filter((x) => (!subject || x.subject === subject) && (!query || x.title.toLowerCase().includes(query.toLowerCase())));
+  const books = [...new Set(shown.map((x) => x.book))];
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    try {
+      await post('/api/resources', { id: edit && edit !== 'new' ? edit.id : undefined, grade: Number(d.grade), subject: d.subject, book: d.book, chapter: Number(d.chapter) || 0, title: d.title, body: d.body, published: d.published === 'on' });
+      setEdit(null); setOpen(null); setErr(''); load();
+    } catch (x) { setErr(x instanceof Error ? x.message : 'Could not save'); }
+  }
+
+  if (edit) {
+    const r = edit === 'new' ? null : edit;
+    return (
+      <form className="panel glass form" onSubmit={save}>
+        <div className="panel__head"><h2>{r ? 'Edit note' : 'New note'}</h2><button type="button" className="btn btn--ghost btn--sm" onClick={() => setEdit(null)}>Cancel</button></div>
+        <div className="row">
+          <label className="field"><span>Class</span><select name="grade" defaultValue={r?.grade ?? grade ?? 10}>{Array.from({ length: 12 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>Class {g}</option>)}</select></label>
+          <label className="field"><span>Subject</span><input name="subject" required defaultValue={r?.subject ?? subject} placeholder="Mathematics" /></label>
+        </div>
+        <div className="row">
+          <label className="field"><span>Book</span><input name="book" required defaultValue={r?.book} placeholder="NCERT Mathematics, Class 10" /></label>
+          <label className="field"><span>Chapter no.</span><input name="chapter" type="number" min={0} max={99} defaultValue={r?.chapter ?? 1} /></label>
+        </div>
+        <label className="field"><span>Title</span><input name="title" required defaultValue={r?.title} /></label>
+        <label className="field"><span>Note (Markdown: ## heading, - list, **bold**, | table |, &gt; answers)</span><textarea name="body" required defaultValue={r?.body} style={{ minHeight: 360, fontFamily: 'ui-monospace, monospace', fontSize: 14 }} /></label>
+        <label className="field"><span>Visible to students</span><input name="published" type="checkbox" defaultChecked={r ? !!r.published : true} /></label>
+        {err && <p className="msg msg--err" role="alert">{err}</p>}
+        <div className="row">
+          <button className="btn">Save note</button>
+          {r && <button type="button" className="btn btn--danger" onClick={() => confirm('Delete this note?') && post(`/api/resources/${r.id}`, {}, 'DELETE').then(() => { setEdit(null); setOpen(null); load(); })}>Delete</button>}
+        </div>
+      </form>
+    );
+  }
+
+  if (open) {
+    const siblings = list.filter((x) => x.subject === open.subject && x.book === open.book);
+    const at = siblings.findIndex((x) => x.id === open.id);
+    return (
+      <>
+        <div className="pagehead">
+          <div><button className="btn btn--ghost btn--sm" onClick={() => setOpen(null)}>← All chapters</button><h1 className="display" style={{ marginTop: 8 }}>{open.title}</h1><p>Class {open.grade} · {open.subject} · {open.book}{open.chapter ? ` · Chapter ${open.chapter}` : ''}</p></div>
+          <div className="actions">{manage && <button className="btn btn--ghost btn--sm" onClick={() => setEdit(open)}>Edit</button>}<button className="btn btn--ghost btn--sm" onClick={() => print()}>Print</button></div>
+        </div>
+        <article className="panel glass note-read"><Md text={open.body} /></article>
+        <div className="actions" style={{ justifyContent: 'space-between' }}>
+          {at > 0 ? <button className="btn btn--glass btn--sm" onClick={() => read(siblings[at - 1].id)}>← {siblings[at - 1].title}</button> : <span />}
+          {at >= 0 && at < siblings.length - 1 && <button className="btn btn--sm" onClick={() => read(siblings[at + 1].id)}>{siblings[at + 1].title} →</button>}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="pagehead">
+        <div><h1 className="display">Resources Center</h1><p>Raghvyon chapter notes: the why first, then key ideas, formulas, a worked example, common mistakes and a self-check.</p></div>
+        {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
+      </div>
+      {err && <p className="msg msg--err" role="alert">{err}</p>}
+      {!items ? <p className="muted">Loading…</p> : grades.length === 0 ? <Empty><p>No notes yet.</p></Empty> : (
+        <>
+          <div className="tabs glass" role="tablist" aria-label="Class">
+            {[...grades].sort((a, b) => a.grade - b.grade).map((g) => <button key={g.grade} role="tab" aria-selected={grade === g.grade} onClick={() => { setGrade(g.grade); setSubject(''); }}>Class {g.grade}</button>)}
+          </div>
+          <div className="res-filter">
+            <div className="chips">
+              <button aria-pressed={!subject} onClick={() => setSubject('')}>All subjects</button>
+              {subjects.map((x) => <button key={x} aria-pressed={subject === x} onClick={() => setSubject(x)}>{x}</button>)}
+            </div>
+            <input className="input" type="search" placeholder="Search chapters" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search chapters" />
+          </div>
+          {books.map((b) => (
+            <section key={b} className="panel glass">
+              <div className="panel__head"><h2>{b}</h2><span className="chip">{shown.filter((x) => x.book === b).length} chapters</span></div>
+              <ul className="res-list">{shown.filter((x) => x.book === b).map((x) => (
+                <li key={x.id}><button onClick={() => read(x.id)}><span className="res-n">{x.chapter || '•'}</span><span>{x.title}</span>{!x.published && <span className="chip chip--warn">Hidden</span>}</button></li>
+              ))}</ul>
+            </section>
+          ))}
+          {books.length === 0 && <Empty><p>No chapters match.</p></Empty>}
+        </>
       )}
     </>
   );

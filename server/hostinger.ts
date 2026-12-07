@@ -5,6 +5,7 @@ import { GET as handle, hashPassword } from '../api/[...path].js';
 import { q, d1 } from '../api/_lib.js';
 import schema from '../db/mysql.sql';
 import seed from '../db/seed.sql';
+import { NOTES } from '../db/resources/index';
 
 const TABLES = ['users', 'courses', 'enrollments', 'demo_bookings', 'google_tokens', 'parent_links', 'attendance', 'leaves', 'role_permissions'];
 
@@ -39,6 +40,21 @@ async function prepareDb() {
   if (first && temp) {
     const [u] = await q<{ id: number }>('SELECT id FROM users WHERE email=?', [first]);
     if (!u) await q("INSERT INTO users (email,name,role,password_hash,must_reset) VALUES (?,?,'admin',?,1)", [first, process.env.INITIAL_ADMIN_NAME || first.split('@')[0], hashPassword(temp)]);
+  }
+  // Bundled chapter notes. A note the academy has edited (created_by set) is never overwritten.
+  for (const file of NOTES) {
+    for (const block of file.split(/^@@ /m).slice(1)) {
+      const nl = block.indexOf('\n');
+      const [grade, subject, book, chapter, title] = block.slice(0, nl).split('|').map((x) => x.trim());
+      const body = block.slice(nl + 1).trim();
+      const slug = `ncert-${grade}-${subject}-${chapter}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      await q(
+        `INSERT INTO resources (slug,grade,subject,book,chapter,title,body) VALUES (?,?,?,?,?,?,?)
+         ON DUPLICATE KEY UPDATE title=IF(created_by IS NULL, VALUES(title), title), body=IF(created_by IS NULL, VALUES(body), body),
+           book=IF(created_by IS NULL, VALUES(book), book)`,
+        [slug, Number(grade), subject, book, Number(chapter), title, body],
+      );
+    }
   }
   // Course catalogue on a fresh database (no-op when rows exist).
   await q(seed.replace(/INSERT OR IGNORE/g, 'INSERT IGNORE').trim().replace(/;$/, ''));

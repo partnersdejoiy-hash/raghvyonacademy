@@ -20,13 +20,15 @@ export const PERMISSIONS = [
   { id: 'fees.view', label: 'See fees (own, or linked child)' },
   { id: 'notes.view', label: 'See progress notes (own, or linked child)' },
   { id: 'notes.write', label: 'Write progress notes for students' },
+  { id: 'resources.view', label: 'Read the Resources Center (chapter notes)' },
+  { id: 'resources.manage', label: 'Add and edit Resources Center notes' },
 ] as const;
 export type Perm = (typeof PERMISSIONS)[number]['id'];
 
-const TEACHER: Perm[] = ['classroom.view', 'classroom.manage', 'calendar.view', 'calendar.manage', 'tools.gmail', 'attendance.mark', 'leave.view', 'notes.view', 'notes.write'];
+const TEACHER: Perm[] = ['classroom.view', 'classroom.manage', 'calendar.view', 'calendar.manage', 'tools.gmail', 'attendance.mark', 'leave.view', 'notes.view', 'notes.write', 'resources.view', 'resources.manage'];
 export const DEFAULTS: Record<Role, Perm[]> = {
-  student: ['classroom.view', 'calendar.view', 'academy.enroll', 'tools.gmail', 'attendance.view', 'leave.apply', 'fees.view', 'notes.view'],
-  parent: ['classroom.view', 'calendar.view', 'tools.gmail', 'attendance.view', 'leave.approve', 'fees.view', 'notes.view'],
+  student: ['classroom.view', 'calendar.view', 'academy.enroll', 'tools.gmail', 'attendance.view', 'leave.apply', 'fees.view', 'notes.view', 'resources.view'],
+  parent: ['classroom.view', 'calendar.view', 'tools.gmail', 'attendance.view', 'leave.approve', 'fees.view', 'notes.view', 'resources.view'],
   teacher: TEACHER,
   admin: [...TEACHER, 'desk.demos', 'desk.people', 'desk.courses', 'desk.fees', 'fees.view'],
 };

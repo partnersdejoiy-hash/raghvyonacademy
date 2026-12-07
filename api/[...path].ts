@@ -686,3 +686,47 @@ on('POST', '/notes', async ({ req }) => {
   await q('INSERT INTO progress_notes (student_user_id,author_id,body) VALUES (?,?,?)', [s.id, user.id, parsed.data.body]);
   return json({ ok: true }, 201);
 });
+
+
+/* ---------------- resources center (chapter notes) ---------------- */
+
+on('GET', '/resources', async ({ req, url }) => {
+  const { perms } = await allowed(req, 'resources.view');
+  const grade = Number(url.searchParams.get('grade')) || null;
+  const all = perms.includes('resources.manage');
+  const where = [all ? '1=1' : 'published=1', grade ? 'grade=?' : '1=1'].join(' AND ');
+  const rows = await q(`SELECT id,slug,grade,subject,book,chapter,title,published,updated_at FROM resources WHERE ${where} ORDER BY grade,subject,book,chapter,id`, grade ? [grade] : []);
+  const grades = await q<{ grade: number; n: number }>(`SELECT grade, COUNT(*) AS n FROM resources WHERE ${all ? '1=1' : 'published=1'} GROUP BY grade ORDER BY grade`);
+  return json({ items: rows, grades });
+});
+
+on('GET', '/resources/:id', async ({ req, params }) => {
+  const { perms } = await allowed(req, 'resources.view');
+  const [row] = await q<{ published: number }>('SELECT * FROM resources WHERE id=?', [Number(params.id)]);
+  if (!row || (!row.published && !perms.includes('resources.manage'))) throw new HttpError(404, 'Note not found');
+  return json(row);
+});
+
+on('POST', '/resources', async ({ req }) => {
+  const { user } = await allowed(req, 'resources.manage');
+  const parsed = z.object({
+    id: z.number().int().positive().optional(),
+    grade: z.number().int().min(1).max(12), subject: text(60).min(2, 'Add a subject'), book: text(160).min(2, 'Add the book'),
+    chapter: z.number().int().min(0).max(99), title: text(200).min(2, 'Add a title'), body: z.string().min(10, 'Write the note').max(200_000), published: z.boolean(),
+  }).safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message || 'Please check the form');
+  const r = parsed.data;
+  // created_by marks a note as the academy's own edit, so later deploys never overwrite it with the bundled version.
+  if (r.id) await q('UPDATE resources SET grade=?,subject=?,book=?,chapter=?,title=?,body=?,published=?,created_by=COALESCE(created_by,?),updated_at=NOW() WHERE id=?', [r.grade, r.subject, r.book, r.chapter, r.title, r.body, r.published ? 1 : 0, user.id, r.id]);
+  else {
+    const slug = `u-${r.grade}-${r.subject}-${r.chapter}-${crypto.randomBytes(3).toString('hex')}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    await q('INSERT INTO resources (slug,grade,subject,book,chapter,title,body,published,created_by) VALUES (?,?,?,?,?,?,?,?,?)', [slug, r.grade, r.subject, r.book, r.chapter, r.title, r.body, r.published ? 1 : 0, user.id]);
+  }
+  return json({ ok: true });
+});
+
+on('DELETE', '/resources/:id', async ({ req, params }) => {
+  await allowed(req, 'resources.manage');
+  await q('DELETE FROM resources WHERE id=?', [Number(params.id)]);
+  return json({ ok: true });
+});
