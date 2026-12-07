@@ -431,3 +431,4 @@ body { margin: 0; background: #fff; color: var(--text); font-family: var(--font)
 .rv .lp__side h3 { color: #fff; font-size: 20px; }
 .lp__missing { display: grid; gap: 14px; justify-items: start; }
 @media (max-width: 900px) { .lp__in, .lp__grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } .lp__side { position: static; } .lp__hero { padding-top: 28px; } }
+.rv .lp__h1 { font-size: clamp(32px, 4.4vw, 54px); font-weight: 800; line-height: 1.1; }

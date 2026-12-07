@@ -5,7 +5,7 @@ import './home.css';
 import { CONTACT, FALLBACK_COURSES, FAQ, type Course } from './content';
 import { INITIAL_COURSES } from '../data/initialData';
 import { Icon, MentorArt, PortalArt, WhatsAppGlyph } from './art';
-import { LearnPage, OnlineSection } from './Learn';
+import { LearnPage, OnlineSection, MAIN } from './Learn';
 
 const PHONE = '+91 84487 36983';
 /* Real photographs from Unsplash (free licence). They show learning in general, not Raghvyon's own students or staff. */
@@ -59,7 +59,7 @@ const Section = ({ id, tint, title, sub, children }: { id: string; tint?: boolea
 
 /* ---------- top strip + nav ---------- */
 // On /learn pages the section links point back to the home page.
-const HOME = location.pathname === '/' ? '' : '/';
+const HOME = MAIN ? `${MAIN}/` : location.pathname === '/' ? '' : '/';
 const LINKS_RAW = [['#courses', 'Courses'], ['#online', 'Online courses'], ['#why', 'Why Raghvyon'], ['#parents', 'For parents'], ['#admission', 'Admission'], ['#faq', 'FAQs'], ['#contact', 'Contact']];
 const LINKS = LINKS_RAW.map(([h, l]) => [HOME + h, l]);
 function Header() {
@@ -77,14 +77,14 @@ function Header() {
           <a className="logo" href="/" aria-label="Raghvyon Academy home"><Mark /><span>Raghvyon<small>Academy</small></span></a>
           <nav className="nav__links" aria-label="Main">{LINKS.map(([h, l]) => <a key={h} href={h}>{l}</a>)}</nav>
           <div className="nav__end">
-            <a className="btn btn--ghost" href="/portal">Login</a>
+            <a className="btn btn--ghost" href={`${MAIN}/portal`}>Login</a>
             <a className="btn btn--cta" href={`${HOME}#demo`}>Book free demo</a>
             <button className="nav__burger" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}><i /><i /><i /></button>
           </div>
         </div>
         <div id="menu" className="menu" hidden={!open} onClick={() => setOpen(false)}>
           {LINKS.map(([h, l]) => <a key={h} href={h}>{l}</a>)}
-          <a href="/portal">Student and parent login</a>
+          <a href={`${MAIN}/portal`}>Student and parent login</a>
           <a className="btn btn--cta" href={`${HOME}#demo`}>Book free demo</a>
         </div>
       </header>
@@ -279,7 +279,7 @@ function Parents() {
           <ul className="parents__list">
             {items.map(([t, d]) => <li key={t}><span className="tickbox">{Icon.check}</span><div><b>{t}</b><span>{d}</span></div></li>)}
           </ul>
-          <a className="btn btn--lime" href="/portal">Open the parent portal {Icon.arrow}</a>
+          <a className="btn btn--lime" href={`${MAIN}/portal`}>Open the parent portal {Icon.arrow}</a>
         </div>
         <div className="parents__art" data-in>
           <Ph className="parents__photo" src={ux(PHOTO.family, 760, 560)} alt="A father and son studying together at home" />
@@ -468,7 +468,7 @@ function Footer({ courses }: { courses: Course[] }) {
             <p>Concept-first live classes for Grades 2 to 12. CBSE, ICSE and US curriculum. From Dakshinpuri, New Delhi to students in India and the US.</p>
           </div>
           <div><h4>Courses</h4>{courses.map((c) => <a key={c.slug} href={`${HOME}#courses`}>{c.subject}</a>)}</div>
-          <div><h4>Academy</h4><a href={`${HOME}#why`}>Why Raghvyon</a><a href={`${HOME}#parents`}>For parents</a><a href={`${HOME}#admission`}>Admission</a><a href={`${HOME}#faq`}>FAQs</a><a href="/portal">Login</a></div>
+          <div><h4>Academy</h4><a href={`${HOME}#why`}>Why Raghvyon</a><a href={`${HOME}#parents`}>For parents</a><a href={`${HOME}#admission`}>Admission</a><a href={`${HOME}#faq`}>FAQs</a><a href={`${MAIN}/portal`}>Login</a></div>
           <div><h4>Contact</h4><a href={CONTACT.phoneHref}>{PHONE}</a><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a><a href={MAPS} target="_blank" rel="noreferrer">{CONTACT.address}</a></div>
         </div>
         <div className="foot__last">
@@ -501,12 +501,13 @@ export default function Site() {
   }, []);
   useReveal();
   const learnSlug = location.pathname.match(/^\/learn\/([\w-]+)/)?.[1];
+  const learnIndex = /^\/learn\/?$/.test(location.pathname);
   return (
     <div className="rv">
       <a className="skip" href={`${HOME}#main`}>Skip to content</a>
       <Header />
       <main id="main">
-        {learnSlug ? <LearnPage slug={learnSlug} /> : <>
+        {learnSlug ? <LearnPage slug={learnSlug} /> : learnIndex ? <OnlineSection page /> : <>
         <Hero />
         <Facts />
         <Courses courses={courses} />

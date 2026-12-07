@@ -10,7 +10,9 @@ type LOutline = { id: number; kind: 'video' | 'note' | 'test'; title: string; du
 const pl = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const inr = (p: number) => `₹${(p / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const priceOf = (c: LCourse) => (c.price_paise ? inr(c.price_paise) : 'Free');
-const buyHref = (c: LCourse) => `/portal?buy=${encodeURIComponent(c.slug)}`;
+/** On lms.raghvyon.co.in the portal and home sections live on the main domain (one login, one session cookie). */
+export const MAIN = location.hostname.startsWith('lms.') ? `${location.protocol}//${location.hostname.slice(4)}` : '';
+const buyHref = (c: LCourse) => `${MAIN}/portal?buy=${encodeURIComponent(c.slug)}`;
 const KIND = { video: 'Video lesson', note: 'Notes', test: 'Timed test' };
 const KIND_ICON = { video: Icon.laptop, note: Icon.english, test: Icon.exam };
 
@@ -39,15 +41,16 @@ function Desc({ text }: { text: string }) {
   );
 }
 
-export function OnlineSection() {
+export function OnlineSection({ page }: { page?: boolean }) {
   const [list, setList] = useState<LCat[] | null>(null);
   useEffect(() => { fetch('/api/lms/catalog').then((r) => (r.ok ? r.json() : [])).then(setList).catch(() => setList([])); }, []);
+  if (list && !list.length && page) return <section className="sec"><div className="wrap lp__missing"><h1>Online courses are coming soon.</h1><a className="btn btn--cta" href={`${MAIN}/#demo`}>Book a free demo class</a></div></section>;
   if (!list?.length) return null; // nothing published yet: the section stays out of the page
   return (
-    <section id="online" className="sec sec--tint" aria-labelledby="online-t">
+    <section id="online" className={`sec ${page ? "" : "sec--tint"}`} aria-labelledby="online-t">
       <div className="wrap">
         <header className="sec__head">
-          <h2 id="online-t">Learn online with <span className="hl">Raghvyon</span></h2>
+          {page ? <h1 id="online-t" className="lp__h1">Learn online with <span className="hl">Raghvyon</span></h1> : <h2 id="online-t">Learn online with <span className="hl">Raghvyon</span></h2>}
           <p>Recorded lessons, chapter notes and timed tests by our teachers. Study at your own pace and see exactly where you stand.</p>
         </header>
         <div className="lcs">
@@ -84,7 +87,7 @@ export function LearnPage({ slug }: { slug: string }) {
     <section className="sec"><div className="wrap lp__missing">
       <h1>This course is not available.</h1>
       <p>It may have been moved. See all our online courses and test series.</p>
-      <a className="btn btn--cta" href="/#online">See online courses</a>
+      <a className="btn btn--cta" href={MAIN ? "/learn" : "/#online"}>See online courses</a>
     </div></section>
   );
   const { course: c, items } = d;
@@ -95,7 +98,7 @@ export function LearnPage({ slug }: { slug: string }) {
       <section className="lp__hero">
         <div className="wrap lp__in">
           <div className="lp__copy">
-            <a className="lp__back" href="/#online">← All online courses</a>
+            <a className="lp__back" href={MAIN ? "/learn" : "/#online"}>← All online courses</a>
             <span className="pill">{c.kind === 'tests' ? Icon.exam : Icon.laptop} {c.kind === 'tests' ? 'Test series' : 'Online course'}{c.grade ? ` · ${c.grade}` : ''}{c.subject ? ` · ${c.subject}` : ''}</span>
             <h1>{c.title}</h1>
             {c.tagline && <p className="lp__tag">{c.tagline}</p>}
@@ -134,7 +137,7 @@ export function LearnPage({ slug }: { slug: string }) {
           <aside className="lp__side">
             <h3>Questions before you buy?</h3>
             <p>Talk to the mentor on WhatsApp, or book a free live demo class first.</p>
-            <a className="btn btn--soft" href="/#demo">Book free demo</a>
+            <a className="btn btn--soft" href={`${MAIN}/#demo`}>Book free demo</a>
           </aside>
         </div>
       </section>

@@ -99,6 +99,9 @@ app.all('/api/*', (req, res) => {
   });
 });
 
+// lms.raghvyon.co.in opens on the course catalogue.
+app.get('/', (req, res, next) => (String(req.headers['x-forwarded-host'] || req.hostname).startsWith('lms.') ? res.redirect(302, '/learn') : next()));
+
 const dist = path.resolve(process.cwd(), 'dist');
 app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y' }));
 app.use(express.static(dist, { index: false, maxAge: '1h' }));
