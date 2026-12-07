@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import '../ui/theme.css';
 import './portal.css';
 import '../ui/light.css';
@@ -1263,28 +1263,23 @@ function Md({ text }: { text: string }) {
   return <div className="md">{out}</div>;
 }
 
-const GRADE_ORDER = [9, 10, 11, 12, 6, 7, 8, 1, 2, 3, 4, 5];
+const SUBJECT_ICON: Record<string, string> = { Mathematics: '➗', Science: '🔬', English: '📖', Hindi: 'अ', 'Social Science': '🌏', History: '🏛', Geography: '🗺', 'Political Science': '⚖', Economics: '₹', Physics: '⚛', Chemistry: '⚗', Biology: '🧬', Accountancy: '📒', 'Business Studies': '💼', Sanskrit: 'ॐ', EVS: '🌱', 'Computer Science': '💻' };
+const SUBJECT_TINT = ['#e7eeff', '#ffeede', '#e6f8ee', '#fff1c7', '#ffe6ee', '#e9f6ff', '#f0ecff'];
+
+/** Resources: Class → Subject → Chapter → note, one tap at a time. */
 function Resources({ me }: { me: Me }) {
   const manage = can(me, 'resources.manage');
-  const [grades, setGrades] = useState<{ grade: number; n: number }[]>([]);
-  const [grade, setGrade] = useState<number | null>(null);
   const [items, setItems] = useState<ResItem[] | null>(null);
-  const [subject, setSubject] = useState('');
+  const [grade, setGrade] = useState<number | null>(null);
+  const [subject, setSubject] = useState<string | null>(null);
   const [open, setOpen] = useState<ResFull | null>(null);
   const [edit, setEdit] = useState<ResFull | 'new' | null>(null);
   const [query, setQuery] = useState('');
   const [err, setErr] = useState('');
-  const load = useCallback(() => {
-    api<{ items: ResItem[]; grades: { grade: number; n: number }[] }>(`/api/resources${grade ? `?grade=${grade}` : ''}`)
-      .then((d) => { setGrades(d.grades); setItems(d.items); if (!grade && d.grades.length) setGrade(GRADE_ORDER.find((g) => d.grades.some((x) => x.grade === g)) ?? d.grades[0].grade); })
-      .catch((e) => setErr(e.message));
-  }, [grade]);
+  const load = useCallback(() => { api<{ items: ResItem[] }>('/api/resources').then((d) => setItems(d.items)).catch((e) => setErr(e.message)); }, []);
   useEffect(() => void load(), [load]);
   const read = (id: number) => api<ResFull>(`/api/resources/${id}`).then((r) => { setOpen(r); setEdit(null); scrollTo({ top: 0 }); }).catch((e) => setErr(e.message));
-  const list = (items || []).filter((x) => x.grade === grade);
-  const subjects = [...new Set(list.map((x) => x.subject))];
-  const shown = list.filter((x) => (!subject || x.subject === subject) && (!query || x.title.toLowerCase().includes(query.toLowerCase())));
-  const books = [...new Set(shown.map((x) => x.book))];
+  const go = (g: number | null, sub: string | null = null) => { setGrade(g); setSubject(sub); setOpen(null); setQuery(''); scrollTo({ top: 0 }); };
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -1295,6 +1290,19 @@ function Resources({ me }: { me: Me }) {
     } catch (x) { setErr(x instanceof Error ? x.message : 'Could not save'); }
   }
 
+  const all = items || [];
+  const inGrade = all.filter((x) => x.grade === grade);
+  const inSubject = inGrade.filter((x) => x.subject === subject);
+
+  const Crumbs = () => (
+    <nav className="crumbs" aria-label="Where you are">
+      <button onClick={() => go(null)}>Resources</button>
+      {grade && <><span>›</span><button onClick={() => go(grade)}>Class {grade}</button></>}
+      {subject && <><span>›</span><button onClick={() => go(grade, subject)}>{subject}</button></>}
+      {open && <><span>›</span><span aria-current="page">{open.title}</span></>}
+    </nav>
+  );
+
   if (edit) {
     const r = edit === 'new' ? null : edit;
     return (
@@ -1302,14 +1310,14 @@ function Resources({ me }: { me: Me }) {
         <div className="panel__head"><h2>{r ? 'Edit note' : 'New note'}</h2><button type="button" className="btn btn--ghost btn--sm" onClick={() => setEdit(null)}>Cancel</button></div>
         <div className="row">
           <label className="field"><span>Class</span><select name="grade" defaultValue={r?.grade ?? grade ?? 10}>{Array.from({ length: 12 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>Class {g}</option>)}</select></label>
-          <label className="field"><span>Subject</span><input name="subject" required defaultValue={r?.subject ?? subject} placeholder="Mathematics" /></label>
+          <label className="field"><span>Subject</span><input name="subject" required defaultValue={r?.subject ?? subject ?? ''} placeholder="Mathematics" /></label>
         </div>
         <div className="row">
           <label className="field"><span>Book</span><input name="book" required defaultValue={r?.book} placeholder="NCERT Mathematics, Class 10" /></label>
-          <label className="field"><span>Chapter no.</span><input name="chapter" type="number" min={0} max={99} defaultValue={r?.chapter ?? 1} /></label>
+          <label className="field"><span>Chapter no.</span><input name="chapter" type="number" min={0} max={99} defaultValue={r?.chapter ?? inSubject.length + 1} /></label>
         </div>
         <label className="field"><span>Title</span><input name="title" required defaultValue={r?.title} /></label>
-        <label className="field"><span>Note (Markdown: ## heading, - list, **bold**, | table |, &gt; answers)</span><textarea name="body" required defaultValue={r?.body} style={{ minHeight: 360, fontFamily: 'ui-monospace, monospace', fontSize: 14 }} /></label>
+        <label className="field"><span>Note (Markdown: ## heading, - list, **bold**, | table |, &gt; **Answers:** …)</span><textarea name="body" required defaultValue={r?.body} style={{ minHeight: 360, fontFamily: 'ui-monospace, monospace', fontSize: 14 }} /></label>
         <label className="field"><span>Visible to students</span><input name="published" type="checkbox" defaultChecked={r ? !!r.published : true} /></label>
         {err && <p className="msg msg--err" role="alert">{err}</p>}
         <div className="row">
@@ -1320,54 +1328,107 @@ function Resources({ me }: { me: Me }) {
     );
   }
 
+  /* step 4: the note */
   if (open) {
-    const siblings = list.filter((x) => x.subject === open.subject && x.book === open.book);
+    const siblings = all.filter((x) => x.grade === open.grade && x.subject === open.subject && x.book === open.book);
     const at = siblings.findIndex((x) => x.id === open.id);
     return (
       <>
+        <Crumbs />
         <div className="pagehead">
-          <div><button className="btn btn--ghost btn--sm" onClick={() => setOpen(null)}>← All chapters</button><h1 className="display" style={{ marginTop: 8 }}>{open.title}</h1><p>Class {open.grade} · {open.subject} · {open.book}{open.chapter ? ` · Chapter ${open.chapter}` : ''}</p></div>
+          <div><h1 className="display">{open.title}</h1><p>Class {open.grade} · {open.subject}{open.chapter ? ` · Chapter ${open.chapter}` : ''}</p></div>
           <div className="actions">{manage && <button className="btn btn--ghost btn--sm" onClick={() => setEdit(open)}>Edit</button>}<button className="btn btn--ghost btn--sm" onClick={() => print()}>Print</button></div>
         </div>
         <article className="panel glass note-read"><Md text={open.body} /></article>
         <div className="actions" style={{ justifyContent: 'space-between' }}>
           {at > 0 ? <button className="btn btn--glass btn--sm" onClick={() => read(siblings[at - 1].id)}>← {siblings[at - 1].title}</button> : <span />}
-          {at >= 0 && at < siblings.length - 1 && <button className="btn btn--sm" onClick={() => read(siblings[at + 1].id)}>{siblings[at + 1].title} →</button>}
+          {at >= 0 && at < siblings.length - 1 ? <button className="btn btn--sm" onClick={() => read(siblings[at + 1].id)}>{siblings[at + 1].title} →</button> : <button className="btn btn--glass btn--sm" onClick={() => go(open.grade, open.subject)}>All chapters</button>}
         </div>
       </>
     );
   }
 
+  if (!items) return <p className="muted">{err || 'Loading…'}</p>;
+
+  /* step 1: class */
+  if (!grade) {
+    const count = (g: number) => all.filter((x) => x.grade === g).length;
+    return (
+      <>
+        <div className="pagehead">
+          <div><h1 className="display">Resources Center</h1><p>Choose your class to see subjects and chapter notes.</p></div>
+          {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
+        </div>
+        {err && <p className="msg msg--err" role="alert">{err}</p>}
+        <div className="pick pick--class">
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => {
+            const n = count(g);
+            return (
+              <button key={g} className="pick__btn" disabled={!n && !manage} onClick={() => go(g)}>
+                <span className="pick__big">{g}</span>
+                <span className="pick__label">Class {g}</span>
+                <small>{n ? `${n} chapters` : 'Coming soon'}</small>
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  }
+
+  /* step 2: subject */
+  if (!subject) {
+    const subjects = Array.from(new Set(inGrade.map((x) => x.subject)));
+    return (
+      <>
+        <Crumbs />
+        <div className="pagehead">
+          <div><h1 className="display">Class {grade}</h1><p>Choose a subject.</p></div>
+          {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
+        </div>
+        {subjects.length === 0 ? <Empty><p>Notes for Class {grade} are coming soon.</p></Empty> : (
+          <div className="pick pick--subject">
+            {subjects.map((sub, i) => (
+              <button key={sub} className="pick__btn" style={{ '--tint': SUBJECT_TINT[i % SUBJECT_TINT.length] } as CSSProperties} onClick={() => go(grade, sub)}>
+                <span className="pick__icon" aria-hidden="true">{SUBJECT_ICON[sub] || sub[0]}</span>
+                <span className="pick__label">{sub}</span>
+                <small>{inGrade.filter((x) => x.subject === sub).length} chapters</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  /* step 3: chapter */
+  const shown = inSubject.filter((x) => !query || x.title.toLowerCase().includes(query.toLowerCase()));
+  const books = Array.from(new Set(shown.map((x) => x.book)));
   return (
     <>
+      <Crumbs />
       <div className="pagehead">
-        <div><h1 className="display">Resources Center</h1><p>Raghvyon chapter notes: the why first, then key ideas, formulas, a worked example, common mistakes and a self-check.</p></div>
-        {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
+        <div><h1 className="display">{subject}</h1><p>Class {grade} · choose a chapter.</p></div>
+        <div className="actions">
+          <input className="input" type="search" placeholder="Search chapters" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search chapters" style={{ maxWidth: 240, minHeight: 42 }} />
+          {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
+        </div>
       </div>
-      {err && <p className="msg msg--err" role="alert">{err}</p>}
-      {!items ? <p className="muted">Loading…</p> : grades.length === 0 ? <Empty><p>No notes yet.</p></Empty> : (
-        <>
-          <div className="tabs glass" role="tablist" aria-label="Class">
-            {[...grades].sort((a, b) => a.grade - b.grade).map((g) => <button key={g.grade} role="tab" aria-selected={grade === g.grade} onClick={() => { setGrade(g.grade); setSubject(''); }}>Class {g.grade}</button>)}
+      {books.map((b) => (
+        <section key={b}>
+          {books.length > 1 && <h2 className="pick__book">{b}</h2>}
+          <div className="pick pick--chapter">
+            {shown.filter((x) => x.book === b).map((x) => (
+              <button key={x.id} className="pick__btn" onClick={() => read(x.id)}>
+                <span className="pick__num">{x.chapter || '•'}</span>
+                <span className="pick__label">{x.title}</span>
+                {!x.published && <span className="chip chip--warn">Hidden</span>}
+              </button>
+            ))}
           </div>
-          <div className="res-filter">
-            <div className="chips">
-              <button aria-pressed={!subject} onClick={() => setSubject('')}>All subjects</button>
-              {subjects.map((x) => <button key={x} aria-pressed={subject === x} onClick={() => setSubject(x)}>{x}</button>)}
-            </div>
-            <input className="input" type="search" placeholder="Search chapters" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search chapters" />
-          </div>
-          {books.map((b) => (
-            <section key={b} className="panel glass">
-              <div className="panel__head"><h2>{b}</h2><span className="chip">{shown.filter((x) => x.book === b).length} chapters</span></div>
-              <ul className="res-list">{shown.filter((x) => x.book === b).map((x) => (
-                <li key={x.id}><button onClick={() => read(x.id)}><span className="res-n">{x.chapter || '•'}</span><span>{x.title}</span>{!x.published && <span className="chip chip--warn">Hidden</span>}</button></li>
-              ))}</ul>
-            </section>
-          ))}
-          {books.length === 0 && <Empty><p>No chapters match.</p></Empty>}
-        </>
-      )}
+        </section>
+      ))}
+      {books.length === 0 && <Empty><p>No chapters match.</p></Empty>}
     </>
   );
 }

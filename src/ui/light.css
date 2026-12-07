@@ -121,3 +121,34 @@ html .md__answers p { margin-top: 8px; color: var(--fg); }
   html .md__answers { display: block; }
 }
 html .md__quote { margin: 0; padding: 14px 18px; border-radius: 14px; background: #e7eeff; color: var(--fg); font-weight: 600; border-left: 4px solid var(--blue); }
+
+/* ---------- resources: class → subject → chapter ---------- */
+html .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--fg-3); }
+html .crumbs button { color: var(--blue); font-weight: 600; }
+html .crumbs button:hover { text-decoration: underline; }
+html .crumbs [aria-current] { color: var(--fg); font-weight: 600; }
+html .pick { display: grid; gap: 14px; }
+html .pick--class { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+html .pick--subject { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+html .pick--chapter { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+html .pick__btn { position: relative; display: grid; gap: 6px; justify-items: start; text-align: left; padding: 20px; border-radius: 20px; background: #fff; border: 2px solid var(--line); color: var(--fg); transition: transform 200ms var(--ease), border-color 200ms, box-shadow 200ms; }
+html .pick__btn:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--blue); box-shadow: 0 14px 30px -16px rgba(36, 83, 232, 0.5); }
+html .pick__btn:disabled { opacity: 0.55; cursor: not-allowed; background: var(--glass-2); }
+html .pick__btn small { color: var(--fg-3); font-size: 13px; font-weight: 600; }
+html .pick__label { font-weight: 800; font-size: 17px; line-height: 1.25; }
+html .pick__big { font-size: 40px; font-weight: 800; line-height: 1; color: var(--blue); letter-spacing: -0.03em; }
+html .pick--class .pick__btn:not(:disabled) { background: linear-gradient(160deg, #ffffff 40%, #eef3ff); }
+html .pick--subject .pick__btn { background: var(--tint, #fff); border-color: transparent; padding: 24px 20px; }
+html .pick__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #fff; font-size: 26px; font-weight: 800; color: var(--blue); box-shadow: 0 6px 16px -10px rgba(22, 34, 74, 0.4); }
+html .pick--chapter .pick__btn { grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; padding: 16px; }
+html .pick--chapter .chip { grid-column: 2; justify-self: start; }
+html .pick__num { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 800; }
+html .pick__book { font-size: 18px; font-weight: 800; color: var(--fg); margin: 8px 0 12px; }
+@media (max-width: 640px) {
+  html .pick--class { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  html .pick--class .pick__btn { padding: 14px 12px; }
+  html .pick__big { font-size: 30px; }
+  html .pick--class .pick__label { font-size: 14px; }
+  html .pick--subject { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  html .pick--chapter { grid-template-columns: 1fr; }
+}
