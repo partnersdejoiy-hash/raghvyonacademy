@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import '../ui/theme.css';
 import './legal.css';
+import '../ui/light.css';
 import { CubeFallback, useCube, type CubeHandle } from '../ui/Cube';
 import { Mark, Wordmark } from '../ui/Mark';
 import { PRIVACY, TERMS } from './content';

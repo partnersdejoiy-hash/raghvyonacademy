@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import '../ui/theme.css';
 import './portal.css';
+import '../ui/light.css';
 import { FALLBACK_COURSES, CONTACT, type Course } from '../site/content';
 import { Mark, Wordmark } from '../ui/Mark';
 

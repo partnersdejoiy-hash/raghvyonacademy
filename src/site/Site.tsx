@@ -3,9 +3,26 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import './home.css';
 import { CONTACT, FALLBACK_COURSES, FAQ, type Course } from './content';
-import { CalendarArt, HeroArt, Icon, MentorArt, PortalArt, WhatsAppGlyph } from './art';
+import { INITIAL_COURSES } from '../data/initialData';
+import { Icon, MentorArt, PortalArt, WhatsAppGlyph } from './art';
 
 const PHONE = '+91 84487 36983';
+/* Real photographs from Unsplash (free licence). They show learning in general, not Raghvyon's own students or staff. */
+const ux = (id: string, w: number, h?: number) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=75`;
+const PHOTO = {
+  hero: '1692269725911-87697c558be1', // two young girls at a desk in a classroom
+  heroSmall: '1758612898701-e2f2958f219d', // young boy writing in a notebook
+  teacher: '1511629091441-ee46146481b6', // teacher writing equations on a chalkboard
+  family: '1758687126375-e2c1683219e9', // father and son studying together
+  reading: '1599689868384-59cb2b01bb21', // child reading at a wooden table
+};
+/** A photo in a fixed frame, so the layout holds while it loads (or if it never does). */
+const Ph = ({ src, alt, className, eager }: { src: string; alt: string; className: string; eager?: boolean }) => (
+  <div className={`ph ${className}`}><img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" /></div>
+);
+const COURSE_PHOTO: Record<string, string> = Object.fromEntries(
+  INITIAL_COURSES.map((c) => [c.subject, c.imageUrl.replace('w=600&h=340', 'w=720&h=400')]),
+);
 const MAPS = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Raghvyon Academy, ${CONTACT.address}`)}`;
 const MAP_EMBED = `https://www.google.com/maps?q=${encodeURIComponent(`Raghvyon Academy, ${CONTACT.address}`)}&output=embed`;
 
@@ -88,8 +105,9 @@ function Hero() {
             {['First class free', 'No payment to book', 'Online and at the centre'].map((t) => <li key={t}>{Icon.check}{t}</li>)}
           </ul>
         </div>
-        <div className="hero__art">
-          <HeroArt />
+        <div className="hero__art hero__photos">
+          <Ph className="hero__img" src={ux(PHOTO.hero, 900, 1000)} alt="Two schoolgirls studying together at a classroom desk" eager />
+          <Ph className="hero__img2" src={ux(PHOTO.heroSmall, 420, 420)} alt="A boy writing in his notebook" />
           <div className="float float--a"><span className="live" />Live class · Maths, Grade 8</div>
           <div className="float float--b"><b>(a+b)²</b> = a² + 2ab + b²</div>
           <div className="float float--c">{Icon.shield}<span>Leave approved<br /><small>by parent, in the portal</small></span></div>
@@ -146,6 +164,7 @@ function Courses({ courses }: { courses: Course[] }) {
           const isOpen = open === c.slug;
           return (
             <article key={c.slug} className="course" style={{ '--tint': TINTS[k], '--acc': ACCENTS[k] } as CSSProperties}>
+              {COURSE_PHOTO[c.subject] && <Ph className="course__img" src={COURSE_PHOTO[c.subject]} alt="" />}
               <div className="course__top">
                 <span className="course__icon">{ICON_FOR[c.subject] || Icon.english}</span>
                 <span className="tag">{c.grade_level}</span>
@@ -191,6 +210,11 @@ const WHY: [ReactNode, string, string][] = [
 function Why() {
   return (
     <Section id="why" tint title={<>Why parents choose <span className="hl">Raghvyon</span></>} sub="What every child gets, from the very first class.">
+      <div className="why-wrap">
+      <figure className="why__photo" data-in>
+        <Ph className="why__img" src={ux(PHOTO.teacher, 800, 1100)} alt="A teacher explaining equations on a chalkboard" />
+        <figcaption><b>The reason first.</b> Every formula is built on the board before it is used.</figcaption>
+      </figure>
       <div className="why">
         {WHY.map(([ic, t, d], i) => (
           <article key={t} className="why__card" data-in style={{ '--d': `${(i % 3) * 70}ms` } as CSSProperties}>
@@ -199,6 +223,7 @@ function Why() {
             <p>{d}</p>
           </article>
         ))}
+      </div>
       </div>
     </Section>
   );
@@ -252,7 +277,10 @@ function Parents() {
           </ul>
           <a className="btn btn--lime" href="/portal">Open the parent portal {Icon.arrow}</a>
         </div>
-        <div className="parents__art" data-in><PortalArt /></div>
+        <div className="parents__art" data-in>
+          <Ph className="parents__photo" src={ux(PHOTO.family, 760, 560)} alt="A father and son studying together at home" />
+          <div className="parents__phone"><PortalArt /></div>
+        </div>
       </div>
     </section>
   );
@@ -365,7 +393,7 @@ function Demo({ courses }: { courses: Course[] }) {
             <ul>
               {['A full live lesson, not a sales call', 'Honest advice on what your child needs', 'Fees shared only after the demo'].map((t) => <li key={t}>{Icon.check}{t}</li>)}
             </ul>
-            <CalendarArt />
+            <Ph className="demo__photo" src={ux(PHOTO.reading, 700, 420)} alt="A child reading at a wooden table" />
             <a className="demo__wa" href={CONTACT.whatsapp}><WhatsAppGlyph /> Prefer WhatsApp? Message {PHONE}</a>
           </div>
           <form className="demo__form" onSubmit={submit}>
@@ -440,7 +468,7 @@ function Footer({ courses }: { courses: Course[] }) {
           <div><h4>Contact</h4><a href={CONTACT.phoneHref}>{PHONE}</a><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a><a href={MAPS} target="_blank" rel="noreferrer">{CONTACT.address}</a></div>
         </div>
         <div className="foot__last">
-          <span>© {new Date().getFullYear()} Raghvyon Academy. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Raghvyon Academy. All rights reserved. Photos: Unsplash.</span>
           <span><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a></span>
         </div>
       </div>
