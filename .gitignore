@@ -13,3 +13,4 @@ data/
 # Stale local build output (unused)
 isolate/
 app.cjs
+.taste-skill/
