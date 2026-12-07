@@ -258,3 +258,15 @@ html .qedit__opt > span { font-weight: 800; color: var(--fg-2); }
 /* The "big idea" highlight is for chapter notes only; lessons and tests read as plain text. */
 html .player .md > p:first-child { padding: 0; background: none; border-radius: 0; }
 html .lcover > span svg { width: 60px; height: 60px; stroke-width: 2.2; }
+
+/* NCERT bookshelf in the Resources Center */
+html .books { margin-top: 22px; display: grid; gap: 14px; }
+html .books .panel__head { align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+html .books .panel__head p { margin: 4px 0 0; }
+html .books .btn svg { width: 16px; height: 16px; }
+html .books__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+html .books__list li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--glass-2); }
+html .books__list .pick__icon { width: 44px; height: 44px; font-size: 22px; border-radius: 12px; }
+html .books__list div { display: grid; gap: 2px; }
+html .books__list strong { font-weight: 800; }
+html .books__list span { color: var(--fg-2); font-size: 14px; font-weight: 600; }

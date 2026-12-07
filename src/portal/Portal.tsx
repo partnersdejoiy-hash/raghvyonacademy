@@ -4,6 +4,7 @@ import './portal.css';
 import '../ui/light.css';
 import { FALLBACK_COURSES, CONTACT, type Course } from '../site/content';
 import { Mark, Wordmark } from '../ui/Mark';
+import { NCERT_BOOKS, NCERT_URL, EPATHSHALA_URL, NEW_BOOKS } from './books';
 
 /* ---------- types & api ---------- */
 type Role = 'student' | 'parent' | 'teacher' | 'admin';
@@ -1365,7 +1366,7 @@ function Resources({ me }: { me: Me }) {
     return (
       <>
         <div className="pagehead">
-          <div><h1 className="display">Resources Center</h1><p>Choose your class to see subjects and chapter notes.</p></div>
+          <div><h1 className="display">Resources Center</h1><p>Choose your class for NCERT books and Raghvyon chapter notes.</p></div>
           {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
         </div>
         {err && <p className="msg msg--err" role="alert">{err}</p>}
@@ -1373,10 +1374,10 @@ function Resources({ me }: { me: Me }) {
           {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => {
             const n = count(g);
             return (
-              <button key={g} className="pick__btn" disabled={!n && !manage} onClick={() => go(g)}>
+              <button key={g} className="pick__btn" onClick={() => go(g)}>
                 <span className="pick__big">{g}</span>
                 <span className="pick__label">Class {g}</span>
-                <small>{n ? `${n} chapters` : 'Coming soon'}</small>
+                <small>{n ? `${n} notes · NCERT books` : 'NCERT books'}</small>
               </button>
             );
           })}
@@ -1395,7 +1396,7 @@ function Resources({ me }: { me: Me }) {
           <div><h1 className="display">Class {grade}</h1><p>Choose a subject.</p></div>
           {manage && <button className="btn btn--sm" onClick={() => setEdit('new')}>Add note</button>}
         </div>
-        {subjects.length === 0 ? <Empty><p>Notes for Class {grade} are coming soon.</p></Empty> : (
+        {subjects.length === 0 ? <p className="muted">Raghvyon chapter notes for Class {grade} are coming soon. Start with the NCERT books below.</p> : (
           <div className="pick pick--subject">
             {subjects.map((sub, i) => (
               <button key={sub} className="pick__btn" style={{ '--tint': SUBJECT_TINT[i % SUBJECT_TINT.length] } as CSSProperties} onClick={() => go(grade, sub)}>
@@ -1406,6 +1407,7 @@ function Resources({ me }: { me: Me }) {
             ))}
           </div>
         )}
+        <BookShelf grade={grade} />
       </>
     );
   }
@@ -1438,7 +1440,32 @@ function Resources({ me }: { me: Me }) {
         </section>
       ))}
       {books.length === 0 && <Empty><p>No chapters match.</p></Empty>}
+      <BookShelf grade={grade} subject={subject} />
     </>
+  );
+}
+
+/** NCERT textbooks for a class (or one subject). NCERT does not allow other sites to host its PDFs, so we send students to NCERT's own free download page. */
+function BookShelf({ grade, subject }: { grade: number; subject?: string }) {
+  const shelf = (NCERT_BOOKS[grade] || []).filter(([sub]) => !subject || sub === subject);
+  if (!shelf.length) return null;
+  return (
+    <section className="panel glass books">
+      <div className="panel__head">
+        <div><h2>NCERT books{subject ? `: ${subject}` : ''} · Class {grade}</h2><p className="tiny">Free from NCERT, the official source. Choose Class {grade}, the subject and the book on the NCERT page, then download the whole book or one chapter.</p></div>
+        <a className="btn btn--sm" href={NCERT_URL} target="_blank" rel="noreferrer">Open NCERT books <Icon d={I.ext} /></a>
+      </div>
+      {NEW_BOOKS.has(grade) && <p className="msg">Class {grade} has new NCERT books under the new curriculum. If your book has a different name, check with your teacher.</p>}
+      <ul className="books__list">
+        {shelf.map(([sub, titles]) => (
+          <li key={sub}>
+            <span className="pick__icon" aria-hidden="true">{SUBJECT_ICON[sub] || sub[0]}</span>
+            <div><strong>{sub}</strong><span>{titles.join(' · ')}</span></div>
+          </li>
+        ))}
+      </ul>
+      <p className="tiny">On a phone? The free <a href={EPATHSHALA_URL} target="_blank" rel="noreferrer">ePathshala</a> app from NCERT has the same books to read offline.</p>
+    </section>
   );
 }
 
