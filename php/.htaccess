@@ -1,0 +1,41 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+RewriteEngine On
+
+# HTTPS and one host
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteCond %{HTTP_HOST} ^www\.raghvyon\.co\.in$ [NC]
+RewriteRule ^ https://raghvyon.co.in%{REQUEST_URI} [L,R=301]
+
+# Never serve the PHP internals, bundled data or the server config
+RewriteRule ^(data|api/_[^/]*|php-config\.json)(/|$) - [F,L]
+# direct hits only (Apache re-runs these rules after the internal /api rewrite)
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteRule ^api/(index|routes)\.php$ - [F,L]
+
+# lms.raghvyon.co.in opens on the learning page
+RewriteCond %{HTTP_HOST} ^lms\. [NC]
+RewriteRule ^$ /learn [L,R=302]
+
+# API: every /api/... goes to the PHP router (Authorization header passed through)
+RewriteRule ^api(/.*)?$ api/index.php [L,QSA,E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Single-page app: real files as they are, every other path to index.html
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  <FilesMatch "\.(js|css|woff2?|png|jpe?g|webp|svg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
